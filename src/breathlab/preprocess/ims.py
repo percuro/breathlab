@@ -11,7 +11,12 @@ import pandas as pd
 
 from breathlab.io.readers.mea import ims_frame, ims_matrix
 from breathlab.preprocess.gcms import GcmsError as RunError
-from breathlab.preprocess.gcms import Warp, fit_warp, scan_weights, warp_times
+from breathlab.preprocess.gcms import (
+    fit_warp,
+    scan_weights,
+    tic_agreement,
+    warp_times,
+)
 
 
 def crop(
@@ -83,15 +88,21 @@ def align(
     dt_min: float,
     dt_max: float,
     order: int,
-) -> tuple[pd.DataFrame, float, Warp]:
+) -> tuple[pd.DataFrame, dict[str, float]]:
     """Parametric time warping of the retention axis onto the reference (as
-    ``gcms.align``); intensities are not changed."""
-    rt, values_sum = summed(frame, dt_min, dt_max)
-    warp = fit_warp((rt, values_sum), reference, order)
-    new, shift = warp_times(rt, warp)
+    ``gcms.align``); intensities are not changed. Also returns the largest shift (s) and
+    the correlation with the reference before and after."""
+    trace = summed(frame, dt_min, dt_max)
+    warp = fit_warp(trace, reference, order)
+    new, shift = warp_times(trace[0], warp)
     out = frame.copy()
     out["rt_s"] = new
-    return out, shift, warp
+    info = {
+        "shift": shift,
+        "before": tic_agreement(trace, reference),
+        "after": tic_agreement(trace, reference, warp),
+    }
+    return out, info
 
 
 def _cells(position: np.ndarray, edges: np.ndarray) -> np.ndarray:

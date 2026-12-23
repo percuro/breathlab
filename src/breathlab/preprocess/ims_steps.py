@@ -29,6 +29,7 @@ from breathlab.preprocess.gcms_steps import (
     feature_set,
     file_salt,
     header_values,
+    log_alignment,
     position_list,
     read_reference,
     runs_marked,
@@ -239,6 +240,7 @@ class ImsAlign(Step):
     """Align the retention axis of every run to an external reference run (parametric
     time warping of the summed drift range); intensities unchanged."""
 
+    version = "2"  # fitted degree by degree (0.3.0)
     stage = Stage.PREPROCESS
     scope = Scope.PER_SAMPLE
     inputs = {"measurements": MeasurementTable, "signals": SignalStore}
@@ -273,20 +275,11 @@ class ImsAlign(Step):
         reference = ims.summed(frame, p.dt_min, p.dt_max)
 
         def one(table: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
-            out, shift, _warp = ims.align(table, reference, p.dt_min, p.dt_max, p.order)
-            return out, {"shift": shift}
+            return ims.align(table, reference, p.dt_min, p.dt_max, p.order)
 
         material = {**p.model_dump(mode="json"), "reference": file_salt(p.reference)}
         out, infos = derive(self.name, signals, ids, material, one, ctx, {"ims_aligned": "ptw"})
-        shifts = np.array([i["shift"] for i in infos])
-        ctx.log.info(
-            "GC-IMS alignment (PTW, order %d) to an external reference: %d run(s); largest "
-            "shift per run median %.2f s, max %.2f s",
-            p.order,
-            len(ids),
-            float(np.median(shifts)),
-            float(shifts.max()),
-        )
+        log_alignment("GC-IMS", p.order, ids, infos, ctx)
         return {"signals": out}
 
 

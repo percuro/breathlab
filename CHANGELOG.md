@@ -30,6 +30,17 @@ their results are computed again at the next run.
   pairs of a feature. A missing value used to count against it, and clear breath features
   could be dropped. Features with fewer complete pairs than `min_pairs` are reported as not
   assessable. Without empty cells the result is the same.
+- `explain.univariate` and `explain.within`: the interval of the shift (Hodges-Lehmann) uses
+  the exact ranks when a group (or the number of pairs) is below 50, as R does. The normal
+  approximation gave a slightly too narrow 95 % interval for some group sizes.
+- `explain.mixed`: values far away from zero (compared with their spread) no longer disturb
+  the variance estimate; the values are centred before the fit.
+- ANDI-MS files (`.cdf`) whose number of points per scan does not fit the start of the scans:
+  each scan ends where the next one starts, with a warning. Points used to be counted twice.
+  Cached ANDI-MS signals are read once more after the update.
+- `gcms.align` and `ims.align`: the warp is fitted degree by degree. Fitted at once, the
+  quadratic warp could end worse than the linear one. The log gives the correlation with the
+  reference before and after.
 
 ## 0.2.0
 

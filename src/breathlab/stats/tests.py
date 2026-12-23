@@ -7,6 +7,7 @@ are averaged first (``unit='subject'``), because the tests assume independence.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -503,14 +504,52 @@ def _z(level: float) -> float:
     return float(stats.norm.ppf(0.5 + level / 2))
 
 
+# NEW: from this size on (both groups / the pairs) the normal approximation gives the rank of
+# the interval; below, the exact distribution. The limit is that of wilcox.test in R. With 50
+# values and above both ways gave the same order statistic for 95 % (own check, sizes to 80 in
+# two groups and to 120 pairs); for 99 % the approximation was 1 to 4 positions wider.
+EXACT_BELOW = 50
+
+
+@lru_cache(maxsize=4096)
+def _rank_two(n1: int, n2: int, level: float) -> int:
+    """0-based position of the lower bound among the sorted n1 x n2 differences: the largest
+    k with P(U <= k) < (1 - level) / 2; -1 when there is none (Bauer 1972)."""
+    n1, n2 = max(n1, n2), min(n1, n2)
+    if n2 >= EXACT_BELOW:
+        return int(np.floor(n1 * n2 / 2 - _z(level) * np.sqrt(n1 * n2 * (n1 + n2 + 1) / 12)))
+    # number of orders with U = 0, 1, ...: coefficients of the Gaussian binomial
+    # prod_i (1 - q^(n1 + i)) / (1 - q^i), i = 1..n2
+    counts = np.zeros(n1 * n2 + 1)
+    counts[0] = 1.0
+    for i in range(1, n2 + 1):
+        counts[n1 + i :] -= counts[: -(n1 + i)].copy()
+        padded = np.append(counts, np.zeros(-len(counts) % i))
+        counts = padded.reshape(-1, i).cumsum(axis=0).ravel()[: len(counts)]
+    return int(np.searchsorted(np.cumsum(counts) / counts.sum(), (1 - level) / 2)) - 1
+
+
+@lru_cache(maxsize=4096)
+def _rank_one(n: int, level: float) -> int:
+    """As ``_rank_two`` for the n (n + 1) / 2 Walsh averages and the signed-rank statistic."""
+    if n >= EXACT_BELOW:
+        return int(np.floor(n * (n + 1) / 4 - _z(level) * np.sqrt(n * (n + 1) * (2 * n + 1) / 24)))
+    counts = np.zeros(n * (n + 1) // 2 + 1)  # subsets of the ranks 1..n with sum 0, 1, ...
+    counts[0] = 1.0
+    for i in range(1, n + 1):
+        counts[i:] += counts[:-i].copy()
+    return int(np.searchsorted(np.cumsum(counts) / counts.sum(), (1 - level) / 2)) - 1
+
+
 def hodges_lehmann(a: np.ndarray, b: np.ndarray, level: float = 0.95) -> tuple[float, float, float]:
     """Shift a minus b: median of all pairwise differences, with the distribution-free
-    interval from their order statistics (Bauer 1972; normal approximation of U, no tie
-    correction). NaN bounds when the samples are too small for the level."""
+    interval from their order statistics (Bauer 1972; exact ranks, for large groups the
+    normal approximation of U; no tie correction). NaN bounds when the samples are too
+    small for the level."""
     diffs = np.sort(np.subtract.outer(np.asarray(a, float), np.asarray(b, float)).ravel())
-    n1, n2, m = len(a), len(b), len(diffs)
+    m = len(diffs)
     shift = float(np.median(diffs))
-    k = int(np.floor(n1 * n2 / 2 - _z(level) * np.sqrt(n1 * n2 * (n1 + n2 + 1) / 12)))
+    k = _rank_two(len(a), len(b), level)
     if k < 0:
         return shift, np.nan, np.nan
     return shift, float(diffs[k]), float(diffs[m - k - 1])
@@ -518,13 +557,13 @@ def hodges_lehmann(a: np.ndarray, b: np.ndarray, level: float = 0.95) -> tuple[f
 
 def hodges_lehmann_paired(d: np.ndarray, level: float = 0.95) -> tuple[float, float, float]:
     """Within-person shift: median of the Walsh averages of the differences ``d`` with
-    the signed-rank interval (normal approximation)."""
+    the signed-rank interval (exact ranks, for many pairs the normal approximation)."""
     d = np.asarray(d, float)
     n = len(d)
     i, j = np.triu_indices(n)
     walsh = np.sort((d[i] + d[j]) / 2)
     shift = float(np.median(walsh))
-    k = int(np.floor(n * (n + 1) / 4 - _z(level) * np.sqrt(n * (n + 1) * (2 * n + 1) / 24)))
+    k = _rank_one(n, level)
     if k < 0:
         return shift, np.nan, np.nan
     return shift, float(walsh[k]), float(walsh[len(walsh) - k - 1])

@@ -2,7 +2,8 @@
 
 ANDI-MS (AIA, ASTM E2077) stores a run in a netCDF 3 file: per scan its acquisition time
 (``scan_acquisition_time``), where its points start (``scan_index``) and how many there
-are (``point_count``); all points in ``mass_values`` / ``intensity_values``. The variable
+are (``point_count``; when these numbers would make scans overlap, the distance to the
+next start is used); all points in ``mass_values`` / ``intensity_values``. The variable
 names follow the layout as open readers use it; the text of ASTM E2077 was not seen
 (unverified). ANDI-Chrom files (ASTM E1947: one detector trace in ``ordinate_values``)
 are not mass spectra and are not read here.
@@ -61,6 +62,14 @@ def _values(var: Any) -> np.ndarray:
     return data
 
 
+def _room(start: np.ndarray, points: int) -> np.ndarray:
+    """Points from the start of every scan to that of the next one (or to the end)."""
+    order = np.argsort(start, kind="stable")
+    room = np.empty(len(start), dtype=np.int64)
+    room[order] = np.diff(np.append(start[order], points))
+    return room
+
+
 def _open(path: Path) -> Any:
     from scipy.io import netcdf_file
 
@@ -76,7 +85,7 @@ class AndiMsReader(Reader):
 
     name = "andi_ms"
     kind = CHROMATOGRAM
-    version = "1"
+    version = "2"  # point_count checked against scan_index (0.3.0)
     extensions = (".cdf",)
     header_fields = ("acquired_at", "n_scans")
 
@@ -107,7 +116,9 @@ class AndiMsReader(Reader):
             warnings.append("no experiment_date_time_stamp in the file")
         return header, warnings
 
-    def _scans(self, handle: Any) -> Iterator[tuple[float, np.ndarray, np.ndarray]]:
+    def _scans(
+        self, handle: Any, warnings: list[str]
+    ) -> Iterator[tuple[float, np.ndarray, np.ndarray]]:
         variables = handle.variables
         missing = [v for v in _REQUIRED if v not in variables]
         if missing:
@@ -127,6 +138,16 @@ class AndiMsReader(Reader):
             count = np.diff(np.append(start, len(mz)))
         if not len(times) == len(start) == len(count):
             raise ReaderError("scan variables differ in length")
+        room = _room(start, len(mz))
+        filled = count > 0
+        if np.any(count[filled] > _room(start[filled], len(mz))):
+            # two scans cannot share points: the counts are not of this file (e.g. a run that
+            # was shortened without adapting them); scan_index says where every scan ends
+            count = room
+            warnings.append(
+                "the number of points per scan does not fit the start of the scans; the "
+                "points up to the next scan were read"
+            )
         if np.any(start < 0) or np.any(count < 0) or np.any(start + count > len(mz)):
             raise ReaderError("scan_index / point_count point outside the data")
         for t, s, n in zip(times, start, count, strict=True):
@@ -137,7 +158,7 @@ class AndiMsReader(Reader):
         handle = _open(path)
         try:
             # materialise inside the open file (arrays are copies, mmap is off)
-            scans = list(self._scans(handle))
+            scans = list(self._scans(handle, warnings))
         except ReaderError:
             raise
         except Exception as exc:  # malformed variables (shapes, types)

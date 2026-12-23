@@ -49,6 +49,44 @@ def test_andi_ms_variants(tmp_path: Path, run) -> None:
     assert np.allclose(plain.to_numpy(), other.to_numpy())
 
 
+@pytest.mark.parametrize("where", ["every scan", "last scan"])
+def test_andi_ms_point_counts_of_another_file(tmp_path: Path, run, where: str) -> None:
+    """Counts that would make scans overlap or pass the end of the data: the points up to the
+    next scan are read, with a warning that names no file."""
+    from scipy.io import netcdf_file
+
+    reader = get_reader("andi_ms")()
+    plain = reader.read(write_andi(tmp_path / "a.cdf", run)).signal
+    path = write_andi(tmp_path / "stale.cdf", run)
+    with netcdf_file(str(path), "a", mmap=False) as f:
+        counts = f.variables["point_count"]
+        if where == "every scan":
+            counts[:] = counts[:] + 9
+        else:
+            counts[-1] = counts[-1] + 9
+    result = reader.read(path)
+    assert np.array_equal(result.signal.to_numpy(), plain.to_numpy())
+    assert [w for w in result.warnings if "number of points per scan" in w] == result.warnings
+    assert len(result.warnings) == 1 and "stale" not in result.warnings[0]
+
+
+def test_andi_ms_keeps_gaps_and_refuses_starts_outside_the_data(tmp_path: Path, run) -> None:
+    from scipy.io import netcdf_file
+
+    reader = get_reader("andi_ms")()
+    path = write_andi(tmp_path / "gaps.cdf", run)
+    with netcdf_file(str(path), "a", mmap=False) as f:  # fewer points than there is room for
+        counts = f.variables["point_count"]
+        counts[:] = counts[:] - 1
+        expected = int(counts[:].sum())
+    result = reader.read(path)
+    assert len(result.signal) == expected and result.warnings == []
+    with netcdf_file(str(path), "a", mmap=False) as f:
+        f.variables["scan_index"][-1] = 10**8
+    with pytest.raises(ReaderError, match="outside the data"):
+        reader.read(path)
+
+
 def test_andi_ms_refuses_other_netcdf(tmp_path: Path) -> None:
     from scipy.io import netcdf_file
 
@@ -190,6 +228,52 @@ def test_ptw_finds_a_known_shift_and_stretch(tmp_path: Path) -> None:
         assert apex == pytest.approx(c.rt_s, abs=0.6)  # within about one scan
 
 
+@pytest.mark.parametrize("seed", [56, 59])
+def test_ptw_quadratic_is_never_worse_than_linear(seed: int) -> None:
+    """Runs with a curved shift in which a quadratic warp fitted at once ended far from the
+    linear optimum (squared difference 0.26 and 0.40 instead of 0.05 and 0.06)."""
+    from breathlab.preprocess import gcms
+
+    def trace(centres: np.ndarray, heights: np.ndarray) -> np.ndarray:
+        return (heights * np.exp(-0.5 * ((t[:, None] - centres) / 1.5) ** 2)).sum(axis=1)
+
+    def difference(warp: gcms.Warp) -> float:
+        a, b = np.interp(warp(t), t, moved), reference
+        return float(np.sum((a / np.linalg.norm(moved) - b / np.linalg.norm(b)) ** 2))
+
+    rng = np.random.default_rng(seed)
+    t = np.arange(60.0, 660.0, 0.5)
+    centres = np.sort(rng.uniform(90, 630, 14))
+    heights = rng.lognormal(0, 1, 14)
+    u = (centres - 60) / 600
+    shifted = centres + rng.uniform(-8, 8) + rng.uniform(-10, 10) * u + rng.uniform(-14, 14) * u * u
+    reference = trace(centres, heights)
+    moved = trace(shifted, heights * rng.lognormal(0, 0.2, 14))
+    linear, quadratic = (gcms.fit_warp((t, moved), (t, reference), order) for order in (1, 2))
+    assert difference(quadratic) < 0.2 * difference(linear)
+    before = gcms.tic_agreement((t, moved), (t, reference))
+    after = gcms.tic_agreement((t, moved), (t, reference), quadratic)
+    assert before < 0.5 and after > 0.99
+
+
+def test_a_new_step_version_does_not_reuse_the_files_per_run(
+    tmp_path: Path, write_config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from breathlab import paths
+    from breathlab.preprocess.gcms_steps import GcmsAlign
+    from breathlab.runner import execute_run
+
+    root = study(tmp_path, n=2)
+    reference = write_andi(tmp_path / "ref.cdf", simulate([PEAK, STANDARD, MARKER], seed=99))
+    steps = f"""    - {{id: measurements, step: ingest.measurements}}
+    - {{id: signals, step: ingest.signals}}
+    - {{id: align, step: gcms.align, params: {{reference: {reference}}}}}"""
+    for version, files in (("2", 2), ("2", 2), ("3", 4)):
+        monkeypatch.setattr(GcmsAlign, "version", version)
+        assert execute_run(write_config(config(root, steps))).state == "done"
+        assert len(list((paths.cache_dir() / "signals_derived").rglob("*.parquet"))) == files
+
+
 def test_grid_cells_and_targeted_windows_integrate_peaks(tmp_path: Path, run) -> None:
     from synth.gcms import peak_area
 
@@ -323,6 +407,10 @@ def test_align_retention_index_targeted_and_internal_standard(tmp_path: Path, wr
     log = (outcome.run.logs / "run.log").read_text(encoding="utf-8")
     assert outcome.state == "done", log
     assert "GC-MS alignment (PTW, order 2) to an external reference: 6 run(s)" in log
+    assert "correlation with the reference: median" in log
+    assert "lower than before in 0 run(s)" in log
+    private = "".join(p.read_text(encoding="utf-8") for p in outcome.run.private.rglob("*.log"))
+    assert private.count("after the alignment") == 6 and "after the alignment" not in log
     assert "GC-MS retention index: 6 run(s), 1 alkane table(s)" in log
     assert "GC-MS targeted: 6 runs x 3 positions" in log
     exported = next((outcome.run.private / "nodes").glob("export*/features.parquet"))

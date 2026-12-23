@@ -166,7 +166,12 @@ def _hessian(fn: Callable[[np.ndarray], float], theta: np.ndarray) -> np.ndarray
 
 def fit_mixed(y: np.ndarray, X: np.ndarray, persons: np.ndarray) -> MixedFit:
     """REML fit of y ~ X + (1 | person)."""
-    blocks = _Blocks(np.asarray(y, dtype=float), np.asarray(X, dtype=float), persons)
+    y, X = np.asarray(y, dtype=float), np.asarray(X, dtype=float)
+    # NEW: with an intercept (first column) the mean is taken out before the fit and added to
+    # the intercept again. The model is the same, but sums of squares of values far from zero
+    # would cancel and leave too few digits for the variances.
+    mean = float(y.mean()) if np.all(X[:, 0] == 1) else 0.0
+    blocks = _Blocks(y - mean, X, persons)
     if np.linalg.matrix_rank(blocks.xx) < blocks.p:
         raise np.linalg.LinAlgError("the fixed effects are not estimable (collinear columns)")
     if blocks.n <= blocks.p:
@@ -185,6 +190,7 @@ def fit_mixed(y: np.ndarray, X: np.ndarray, persons: np.ndarray) -> MixedFit:
     residual = (yhy - float(xhy @ beta)) / (blocks.n - blocks.p)
     if residual <= 0:
         raise ValueError("no residual variance")
+    beta[0] += mean
     return MixedFit(
         beta=beta,
         theta=np.array([ratio * residual, residual]),

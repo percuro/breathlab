@@ -109,7 +109,7 @@ Sources:
 
 Per-feature linear mixed model on all measurements with a random intercept per person (replicates, paired, crossover, time courses); t / F tests with Satterthwaite degrees of freedom (descriptive).
 
-Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; version 3.
+Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; version 4.
 
 Parameters:
 
@@ -130,7 +130,7 @@ Sources:
 
 Per-feature Mann-Whitney U (with Cliff's delta) and Fisher (detection) tests, adjusted for multiple testing (descriptive).
 
-Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; designs: independent, repeated; version 4.
+Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; designs: independent, repeated; version 5.
 
 Parameters:
 
@@ -152,7 +152,7 @@ Sources:
 
 Per-feature comparison of conditions within the same persons: Wilcoxon signed-rank test (two conditions) or Friedman test (three or more) on complete blocks (descriptive).
 
-Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary, multiclass; designs: crossover, paired; version 1.
+Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary, multiclass; designs: crossover, paired; version 2.
 
 Parameters:
 

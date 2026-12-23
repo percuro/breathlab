@@ -96,8 +96,9 @@ def test_alignment_to_a_moved_reference(tmp_path: Path) -> None:
     reference = _read(write_mea(tmp_path / "ref.mea", simulate([A1, A2]))).signal
     moved = _read(write_mea(tmp_path / "m.mea", simulate([A1, A2], shift_s=5.0))).signal
     target = ims.summed(reference, 6.6, 12.0)
-    aligned, shift, _warp = ims.align(moved, target, 6.6, 12.0, 2)
-    assert shift > 3.0
+    aligned, info = ims.align(moved, target, 6.6, 12.0, 2)
+    assert info["shift"] > 3.0
+    assert info["after"] > max(info["before"], 0.99)
     rt, drift, values = ims_matrix(aligned)
     col = int(np.argmin(np.abs(drift - 1.25 * 6.0)))
     assert rt[int(np.argmax(values[:, col]))] == pytest.approx(80.0, abs=1.0)  # ~1.5 spectra

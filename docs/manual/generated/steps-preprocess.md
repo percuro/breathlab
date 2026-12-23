@@ -178,7 +178,7 @@ Handles data only: it makes no claim about a method.
 
 Align every run to an external reference run by parametric time warping of the total ion current (Eilers 2004); retention times are mapped, intensities unchanged.
 
-Scope: each measurement on its own (no labels); outcomes: binary; version 1.
+Scope: each measurement on its own (no labels); outcomes: binary; version 2.
 
 Parameters:
 
@@ -295,7 +295,7 @@ Handles data only: it makes no claim about a method.
 
 Align the retention axis of every run to an external reference run (parametric time warping of the summed drift range); intensities unchanged.
 
-Scope: each measurement on its own (no labels); outcomes: binary; version 1.
+Scope: each measurement on its own (no labels); outcomes: binary; version 2.
 
 Parameters:
 

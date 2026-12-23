@@ -365,8 +365,9 @@ class ExplainMixed(Step):
     scope = Scope.DESCRIPTIVE
     kind = "descriptive"
     # 2: crossover with the period as fixed effect (M15 part C); 3: own REML fit,
-    # Satterthwaite t instead of Wald z, group x time for the repeated design (M16 part A)
-    version = "3"
+    # Satterthwaite t instead of Wald z, group x time for the repeated design (M16 part A);
+    # 4: values centred before the fit (0.3.0)
+    version = "4"
     requires = frozenset({"labels"})
     inputs = {"data": Dataset}
     outputs = {"table": StatTable}
@@ -469,6 +470,7 @@ class ExplainWithin(Step):
     signed-rank test (two conditions) or Friedman test (three or more) on complete
     blocks (descriptive)."""
 
+    version = "2"  # exact ranks for the interval of the shift (0.3.0)
     stage = Stage.EXPLAIN
     scope = Scope.DESCRIPTIVE
     kind = "descriptive"

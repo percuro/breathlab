@@ -229,6 +229,44 @@ def test_hodges_lehmann_estimate_and_interval_coverage() -> None:
     assert np.isnan(st.hodges_lehmann(a, b)[1])  # too few values for a 95% interval
 
 
+def test_ranks_of_the_shift_intervals_are_exact() -> None:
+    from itertools import combinations, product
+
+    def largest(statistic: list[int], level: float) -> int:
+        """Largest k with P(statistic <= k) < (1 - level) / 2, by counting all orders."""
+        values = np.array(statistic)
+        ks = [k for k in range(values.max() + 1) if np.mean(values <= k) < (1 - level) / 2]
+        return ks[-1] if ks else -1
+
+    for n1, n2 in ((3, 2), (4, 4), (5, 7), (8, 6)):
+        ranks = [sum(c) - n1 * (n1 - 1) // 2 for c in combinations(range(n1 + n2), n1)]
+        for level in (0.8, 0.95, 0.99):
+            assert st._rank_two(n1, n2, level) == st._rank_two(n2, n1, level)
+            assert st._rank_two(n1, n2, level) == largest(ranks, level)
+    for n in (3, 6, 10):
+        sums = [int(np.dot(signs, range(1, n + 1))) for signs in product((0, 1), repeat=n)]
+        for level in (0.8, 0.95, 0.99):
+            assert st._rank_one(n, level) == largest(sums, level)
+    # no jump where the normal approximation takes over (50): the steps grow evenly
+    for rank in (lambda n: st._rank_two(n, n, 0.95), lambda n: st._rank_one(n, 0.95)):
+        steps = np.diff([rank(n) for n in range(44, 57)])
+        assert np.all(np.abs(np.diff(steps)) <= 2)
+
+
+def test_mixed_model_does_not_depend_on_where_the_values_lie() -> None:
+    y, group, _time, persons = split_plot(n=16, seed=1, interaction=0.0)
+    X = np.column_stack([np.ones(len(y)), group])
+    near, far = mixed.fit_mixed(y, X, persons), mixed.fit_mixed(y + 1e7, X, persons)
+    assert far.beta[0] - 1e7 == pytest.approx(near.beta[0], abs=1e-6)
+    assert far.beta[1] == pytest.approx(near.beta[1], abs=1e-6)
+    assert np.allclose(far.theta, near.theta, rtol=1e-5)
+    c = np.array([0.0, 1.0])
+    assert far.df(c) == pytest.approx(near.df(c), rel=1e-3)
+    # without an intercept nothing is taken out
+    cells = np.column_stack([1 - group, group])
+    assert np.allclose(mixed.fit_mixed(y, cells, persons).beta, [near.beta[0], near.beta.sum()])
+
+
 def test_hedges_g_cliffs_delta_interval_and_cramers_v() -> None:
     from breathlab.ml.evaluate import delong_ci
 

@@ -1319,8 +1319,9 @@ class ExplainUnivariate(Step):
     outputs = {"table": StatTable}
     Params = UnivariateParams
     # 3: detection test only where 'value > 0' is defined (MS bins); 4: intervals of the
-    # effect sizes, optional Hedges' g / Welch and equivalence (M16 part B)
-    version = "4"
+    # effect sizes, optional Hedges' g / Welch and equivalence (M16 part B); 5: exact ranks
+    # of the Hodges-Lehmann interval in small groups (0.3.0)
+    version = "5"
     evidence = ("benjamini1995", "cliff1993")
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:

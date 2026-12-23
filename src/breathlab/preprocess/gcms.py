@@ -253,7 +253,8 @@ def fit_warp(
 ) -> Warp:
     """Parametric time warping (Eilers 2004): the polynomial ``w`` of ``order`` that makes
     the sample's TIC at ``w(t)`` closest (least squares) to the reference TIC at ``t``.
-    Both TICs are scaled to unit length."""
+    Both TICs are scaled to unit length. Fitted degree by degree, so that a higher order
+    never fits worse than a lower one."""
     from scipy.optimize import least_squares
 
     t_ref, y_ref = reference
@@ -262,19 +263,42 @@ def fit_warp(
     if t1 <= t0:
         raise GcmsError("the reference run needs at least two scans")
     y_ref, y_smp = _unit(y_ref), _unit(y_smp)
-    start = np.zeros(order + 1)
-    start[1] = 1.0  # identity
+    best = np.array([0.0, 1.0])  # identity
     # NEW: start from the shift with the best cross-correlation of the two TICs (as
     # icoshift, Savorani et al. 2010, J Magn Reson 202:190, unverified): least squares
     # alone stays at the start when narrow peaks of the two runs do not overlap
-    start[0] = best_shift((t_smp, y_smp), (t_ref, y_ref)) / (t1 - t0)
+    best[0] = best_shift((t_smp, y_smp), (t_ref, y_ref)) / (t1 - t0)
 
     def residual(coefficients: np.ndarray) -> np.ndarray:
         warped = Warp(tuple(coefficients), t0, t1)(t_ref)
         return y_ref - np.interp(warped, t_smp, y_smp, left=0.0, right=0.0)
 
-    fit = least_squares(residual, start, method="lm" if order + 1 <= len(t_ref) else "trf")
-    return Warp(tuple(float(x) for x in fit.x), t0, t1)
+    # NEW: every degree starts from the optimum of the one before. Fitted at once, the
+    # quadratic warp ended in a worse optimum than the linear one in 2 of 15 public runs (own
+    # comparison with the R package ptw, docs/VALIDATION_PUBLIC_DATA.md)
+    for degree in range(1, order + 1):
+        start = best if degree == 1 else np.append(best, 0.0)
+        method = "lm" if degree + 1 <= len(t_ref) else "trf"
+        best = least_squares(residual, start, method=method).x
+    return Warp(tuple(float(x) for x in best), t0, t1)
+
+
+def tic_agreement(
+    sample: tuple[np.ndarray, np.ndarray],
+    reference: tuple[np.ndarray, np.ndarray],
+    warp: Warp | None = None,
+) -> float:
+    """Correlation of the reference TIC with the sample's TIC at the same time, or at
+    ``warp(t)``, over the part of the reference that the sample covers; NaN when it cannot
+    be computed."""
+    t_ref, y_ref = reference
+    t_smp, y_smp = sample
+    at = np.asarray(t_ref, dtype=float) if warp is None else warp(t_ref)
+    inside = (at >= t_smp[0]) & (at <= t_smp[-1])
+    a, b = np.asarray(y_ref, dtype=float)[inside], np.interp(at[inside], t_smp, y_smp)
+    if len(a) < 3 or np.ptp(a) == 0 or np.ptp(b) == 0:
+        return float("nan")
+    return float(np.corrcoef(a, b)[0, 1])
 
 
 def warp_times(times: np.ndarray, warp: Warp) -> tuple[np.ndarray, float]:

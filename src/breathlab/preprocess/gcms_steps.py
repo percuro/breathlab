@@ -29,7 +29,7 @@ from breathlab.io.readers import CHROMATOGRAM, ReaderError
 from breathlab.io.signals import SignalSet, write_parquet_atomic
 from breathlab.metadata.measurements import Measurements
 from breathlab.pipeline.executor import atomic_write_json
-from breathlab.pipeline.registry import register_step
+from breathlab.pipeline.registry import get_step, register_step
 from breathlab.pipeline.step import Basis, Step, StepContext, StepParams, backed
 from breathlab.pipeline.types import FeatureMatrix, MeasurementTable, Scope, SignalStore, Stage
 from breathlab.preprocess import gcms
@@ -120,10 +120,13 @@ def derive(
     ctx: StepContext,
     header: dict[str, Any],
 ) -> tuple[SignalSet, list[dict[str, Any]]]:
-    """Apply ``run`` to every run in ``ids``; results are cached per input file and
-    ``material``. Returns the new store (``header`` set for ``ids``) and the per-run
-    information of ``run`` (counts only, in the order of ``ids``). Runs that are not
-    cached are computed in worker processes (``worker_count``)."""
+    """Apply ``run`` to every run in ``ids``; results are cached per input file,
+    ``material`` and step version. Returns the new store (``header`` set for ``ids``) and
+    the per-run information of ``run`` (counts only, in the order of ``ids``). Runs that are
+    not cached are computed in worker processes (``worker_count``)."""
+    known = get_step(step)
+    if known is not None and known.version != "1":  # "1" left out: files made before stay valid
+        material = {**material, "version": known.version}
     tag = sha256_json({"step": step, **material})[:16]
     root = paths.cache_dir() / "signals_derived"
     files = dict(signals.files)
@@ -560,11 +563,46 @@ class AlignParams(StepParams):
     order: int = Field(2, ge=1, le=5, description="Degree of the warping polynomial")
 
 
+def log_alignment(
+    kind: str, order: int, ids: list[str], infos: list[dict[str, Any]], ctx: StepContext
+) -> None:
+    """Shifts and the agreement with the reference before and after: over all runs in the
+    log, per run in the private log."""
+    shifts, before, after = (
+        np.array([i[key] for i in infos], dtype=float) for key in ("shift", "before", "after")
+    )
+    ctx.log.info(
+        "%s alignment (PTW, order %d) to an external reference: %d run(s); largest "
+        "shift per run median %.2f s, max %.2f s",
+        kind,
+        order,
+        len(ids),
+        float(np.median(shifts)),
+        float(shifts.max()),
+    )
+    known = np.isfinite(before) & np.isfinite(after)
+    if known.any():
+        ctx.log.info(
+            "  correlation with the reference: median %.3f before, %.3f after (lowest %.3f); "
+            "lower than before in %d run(s)",
+            float(np.median(before[known])),
+            float(np.median(after[known])),
+            float(after[known].min()),
+            int((after[known] < before[known]).sum()),
+        )
+    for mid, shift, first, last in zip(ids, shifts, before, after, strict=True):
+        ctx.private(
+            f"{mid}: largest shift {shift:.2f} s, correlation with the reference "
+            f"{first:.3f} before, {last:.3f} after the alignment"
+        )
+
+
 @register_step("gcms.align")
 class GcmsAlign(Step):
     """Align every run to an external reference run by parametric time warping of the
     total ion current (Eilers 2004); retention times are mapped, intensities unchanged."""
 
+    version = "2"  # fitted degree by degree (0.3.0)
     stage = Stage.PREPROCESS
     scope = Scope.PER_SAMPLE  # each run against a fixed external reference
     inputs = {"measurements": MeasurementTable, "signals": SignalStore}
@@ -594,24 +632,21 @@ class GcmsAlign(Step):
         reference = gcms.tic(self._reference(inputs["measurements"], ids, ctx))
 
         def one(table: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
-            warp = gcms.fit_warp(gcms.tic(table), reference, p.order)
+            trace = gcms.tic(table)
+            warp = gcms.fit_warp(trace, reference, p.order)
             out, shift = gcms.apply_warp(table, warp)
-            return out, {"shift": shift}
+            return out, {
+                "shift": shift,
+                "before": gcms.tic_agreement(trace, reference),
+                "after": gcms.tic_agreement(trace, reference, warp),
+            }
 
         material = {
             **p.model_dump(mode="json"),
             "reference": file_salt(p.reference),
         }
         out, infos = derive(self.name, signals, ids, material, one, ctx, {"gc_aligned": "ptw"})
-        shifts = np.array([i["shift"] for i in infos])
-        ctx.log.info(
-            "GC-MS alignment (PTW, order %d) to an external reference: %d run(s); largest "
-            "shift per run median %.2f s, max %.2f s",
-            p.order,
-            len(ids),
-            float(np.median(shifts)),
-            float(shifts.max()),
-        )
+        log_alignment("GC-MS", p.order, ids, infos, ctx)
         return {"signals": out}
 
 
