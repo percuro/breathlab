@@ -30,12 +30,32 @@ def test_a_run_records_units_and_times(tmp_path: Path) -> None:
     status = RunDir(run).read_status()
     cv = status["nodes"]["cv"]
     assert cv["unit"] == "fold" and cv["done"] == cv["total"] == 3  # quick check: 3 x 1
-    assert status["nodes"]["auc"]["unit"] == "resample"
+    # the scores of these data do not overlap (AUC 1): no interval and no resamples to report
+    assert status["nodes"]["auc"]["state"] == "done" and "unit" not in status["nodes"]["auc"]
     assert status["nodes"]["permutation"]["unit"] == "permutation"
     nodes = RunDir(run).read_manifest()["nodes"]
     assert nodes["cv"]["step"] == "model.nested_cv" and nodes["cv"]["seconds"] >= 0
     assert nodes["cv"]["total"] == 3 and "started" in nodes["cv"]
     assert not (run / "private" / "nodes" / "cv" / "ticks").exists()
+
+
+def test_the_bootstrap_of_an_auc_reports_its_resamples() -> None:
+    from types import SimpleNamespace
+
+    from breathlab.ml import evaluate as ev
+    from breathlab.ml.steps import _bootstrap_progress
+
+    seen: list[dict[str, object]] = []
+    ctx = SimpleNamespace(progress=lambda *_args, **units: seen.append(units))
+    y, groups = np.repeat([0, 1], 10), np.arange(20)
+    with ev.resample_progress(_bootstrap_progress(ctx)):  # type: ignore[arg-type]
+        *_, used = ev.bootstrap_auc_ci(y, np.tile(np.arange(10.0), 2) + y, groups, n_boot=250)
+    assert used == 250
+    assert seen == [{"done": d, "total": 250, "unit": "resample"} for d in (100, 200, 250)]
+    seen.clear()
+    with ev.resample_progress(_bootstrap_progress(ctx)):  # type: ignore[arg-type]
+        assert ev.bootstrap_auc_ci(y, y.astype(float), groups, n_boot=250)[3] == 0
+    assert seen == []
 
 
 def test_the_second_run_is_estimated_from_the_first(tmp_path: Path) -> None:
