@@ -1,0 +1,225 @@
+"""Compare breathlab with published and independently computed results on public data.
+
+    uv run python scripts/benchmarks/public/compare.py collect    # targets -> expected.json
+    uv run python scripts/benchmarks/public/compare.py run        # the table of results
+    uv run python scripts/benchmarks/public/compare.py falsify    # counter-check
+
+``collect`` writes the certified and printed numbers below and the values of
+``reference.R`` to ``tests/fixtures/reference_public/expected.json``. ``run`` computes
+every check of ``checks.py`` and writes ``results.csv`` to the folder ``--out``.
+``falsify`` moves every target by a little more than its tolerance and expects every
+check to notice.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import math
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import checks
+
+# Certified values of the NIST StRD .dat files (B and se without the intercept, which
+# breathlab does not report), numbers printed in publications and package examples
+PRINTED: dict[str, dict[str, Any]] = {
+    "nist_SiRstv": {"F": 1.18046237440255, "R2": 0.190999039051129},
+    "nist_AtmWtAg": {"F": 15.9467335677930, "R2": 0.257426544538321},
+    **{f"nist_SmLs0{i}": {"F": 21.0, "R2": 0.482758620689655} for i in (1, 4, 7)},
+    **{f"nist_SmLs0{i}": {"F": 201.0, "R2": 0.471830985915493} for i in (2, 5, 8)},
+    "nist_Norris": {"B": [1.00211681802045], "se": [0.429796848199937e-3]},
+    "nist_Longley": {
+        "B": [15.0618722713733, -0.0358191792925910, -2.02022980381683, -1.03322686717359,
+              -0.0511041056535807, 1829.15146461355],
+        "se": [84.9149257747669, 0.0334910077722432, 0.488399681651699, 0.214274163161675,
+               0.226073200069370, 455.478499142212],
+    },
+    "nist_Wampler1": {"B": [1.0] * 5, "se": [0.0] * 5},
+    "nist_norris_r2": {"R2": 0.999993745883712, "residual_sd": 0.884796396144373, "slope": 1.0},
+    "nist_lottery_rsd": {"rsd": 100 * 291.699727470969 / 518.958715596330},
+    "spearman_interval": {"conf": [0.5840951, 0.9638297]},
+    "epir_ratios": {
+        "sensitivity": 0.90, "specificity": 0.76, "lr_positive": [3.75, 3.32, 4.24]
+    },
+    "shrout_fleiss_printed": {"icc21": 0.29, "icc31": 0.71},
+}  # fmt: skip
+
+
+def _pick(block: dict[str, Any], *keys: str) -> dict[str, Any]:
+    return {k: block[k] for k in keys}
+
+
+def from_r(ref: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The values of reference.R under the names of checks.py."""
+    out: dict[str, dict[str, Any]] = {}
+    for name in ("dune_bray", "dune_euclidean", "varespec_bray"):
+        out[name] = _pick(ref[name], "F", "R2", "disp_F", "disp_distances")
+    out["dune_permutation_p"] = {"p": ref["dune_bray"]["p"]}
+    for marker in ("s100b", "ndka", "wfns"):
+        out[f"asah_{marker}"] = _pick(ref[f"asah_{marker}"], "auc", "var", "low", "high")
+    out["asah_paired"] = _pick(ref["asah_paired"], "p", "conf")
+    out["iris_hand_till"] = ref["iris_hand_till"]
+    for name in ("sleepstudy", "sleepstudy_holes", "dyestuff", "dyestuff2"):
+        out[name] = _pick(ref[name], "effect", "se", "df", "p", "var_person", "var_residual")
+    for name in ("orthodont", "orthodont_holes"):
+        out[name] = _pick(ref[name], "F", "df1", "df2", "p", "diff", "p_time")
+    out["depression_shift"] = _pick(ref["depression"], "shift", "conf")
+    out["depression_p"] = _pick(ref["depression"], "p")
+    out["permeability"] = _pick(ref["permeability"], "shift", "conf")
+    out["ozone_two"] = ref["ozone_two"]
+    out["ozone_kruskal"] = ref["ozone_kruskal"]
+    dunn = ref["ozone_dunn"]
+    out["ozone_dunn"] = {
+        "abs_z": [abs(z) for z in dunn["z"]], "p": dunn["p"], "p_holm": dunn["p_holm"]
+    }  # fmt: skip
+    out["rounding"] = _pick(ref["rounding"], "p", "W")
+    out["sleep_welch"] = ref["sleep_welch"]
+    rho = ref["ozone_spearman"]
+    out["ozone_spearman"] = {
+        "rho": rho["rho"], "p": rho["p"], "partial_rho": rho["partial"],
+        "p_partial": rho["p_partial"],
+    }  # fmt: skip
+    out["approval_mcnemar"] = ref["approval"]
+    out["hair_sex"] = ref["hair_sex"]
+    out["convictions"] = ref["convictions"]
+    out["shrout_fleiss"] = ref["shrout_fleiss"]
+    limma = ("prior_df", "prior_var", "df_total", "effect", "se", "t", "p", "significant",
+             "p_ordinary")  # fmt: skip
+    out["golub"] = _pick(ref["golub"], *limma)
+    out["golub_twelve"] = _pick(ref["golub_twelve"], "prior_df", "prior_var", "df_total", "p")
+    out["golub_constant"] = ref["golub_constant"]
+    out["sacurine_adjusted"] = _pick(ref["sacurine_adjusted"], *limma)
+    out["sacurine_age"] = ref["sacurine_age"]
+    out["sacurine_gender"] = ref["sacurine_gender"]
+    for q in ("0", "0.5", "0.9", "0.99"):
+        out[f"khan_q{q}"] = ref["khan"][f"q{q}"]
+    for name in ("gasoline", "yarn"):
+        out[name] = ref[name]
+    binary = ref["df_binary"]
+    out["df_binary_net_benefit"] = _pick(binary, "model", "all")
+    out["df_binary_calibration"] = _pick(binary, "slope", "citl", "brier")
+    out["mtbls79_rsd"] = {
+        "rsd": ref["mtbls79_rsd"]["rsd"][::50],
+        "kept": ref["mtbls79_rsd"]["kept"],
+    }
+    out["mtbls79_pqn"] = ref["mtbls79_pqn"]
+    out["retention_index"] = _pick(ref["retention_index"], "ri")
+    out["gaschrom_baseline"] = _pick(ref["gaschrom_baseline"], "z")
+    out["stability"] = _pick(ref["stability"], "phi")
+    out["stability_input"] = _pick(ref["stability"], "selections")
+    return out
+
+
+def _number(value: Any) -> Any:
+    """R writes "Inf" and "NA" as text."""
+    if isinstance(value, list):
+        return [_number(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _number(v) for k, v in value.items()}
+    return {"Inf": math.inf, "-Inf": -math.inf, "NA": math.nan, "NaN": math.nan}.get(value, value) \
+        if isinstance(value, str) else value  # fmt: skip
+
+
+def collect() -> None:
+    ref = json.loads((checks.DATA / "r-packages" / "reference.json").read_text(encoding="utf-8"))
+    targets = {**PRINTED, **_number(from_r(ref))}
+    missing = {c.id for c in checks.CHECKS} - set(targets)
+    if missing:
+        raise SystemExit(f"no target for {sorted(missing)}")
+    checks.EXPECTED.parent.mkdir(parents=True, exist_ok=True)
+    content = {"versions": ref["versions"], "targets": dict(sorted(targets.items()))}
+    checks.EXPECTED.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(checks.CHECKS)} checks, targets in {checks.EXPECTED.relative_to(checks.REPO)}")
+
+
+def rows_of(item: checks.Check, got: dict[str, Any], want: dict[str, Any]) -> list[dict[str, Any]]:
+    if set(got) != set(want):
+        raise KeyError(f"{item.id}: {sorted(got)} against {sorted(want)}")
+    rows = []
+    for name, target in want.items():
+        g, w = np.atleast_1d(np.asarray(got[name], float)), np.atleast_1d(np.asarray(target, float))
+        rows.append(
+            {
+                "check": item.id, "area": item.area, "method": item.method,
+                "function": item.function, "data": item.data, "origin": item.origin,
+                "reference": item.reference, "quantity": name, "values": len(w),
+                "target": float(w[0]), "breathlab": float(g[0]) if len(g) else np.nan,
+                "deviation": item.tolerance.deviation(g, w), "unit": item.tolerance.kind,
+                "tolerance": str(item.tolerance), "agrees": item.tolerance.accepts(g, w),
+            }
+        )  # fmt: skip
+    return rows
+
+
+def run(out: Path) -> int:
+    targets = checks.expected()
+    rows, skipped = [], []
+    for item in checks.CHECKS:
+        if not checks.available(item):
+            skipped.append(item.id)
+            continue
+        started = time.perf_counter()
+        rows += rows_of(item, item.compute(), targets[item.id])
+        if (seconds := time.perf_counter() - started) > 5:
+            print(f"{item.id}: {seconds:.0f} s")
+    frame = pd.DataFrame(rows)
+    out.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(out / "results.csv", index=False)
+    done = frame.groupby("check")["agrees"].all()
+    print(f"{int(done.sum())} of {len(done)} checks agree; no data for {len(skipped)}")
+    for _i, r in frame[~frame["agrees"]].iterrows():
+        print(
+            f"  {r['check']}.{r['quantity']}: target {r['target']:.10g}, breathlab "
+            f"{r['breathlab']:.10g}, deviation {r['deviation']:.3g} ({r['tolerance']})"
+        )
+    return 0
+
+
+def falsify() -> int:
+    """Every target moved by twice its tolerance (plus rounding) must be reported."""
+    missed, tested = [], 0
+    for item in checks.CHECKS:
+        if not checks.available(item):
+            continue
+        got = item.compute()
+        for name, value in got.items():
+            true = np.atleast_1d(np.asarray(value, float))
+            wrong = copy.deepcopy(true)
+            i = int(np.flatnonzero(np.isfinite(true))[-1])  # the last one: every value counts
+            scale = abs(true[i]) or 1.0
+            t = item.tolerance
+            step = {
+                "digits": 2 * 10.0**-t.value * scale, "relative": 2 * t.value * scale + 2 * t.floor,
+                "printed": 2 * 10.0**-t.value, "absolute": 2 * t.value,
+            }[t.kind]  # fmt: skip
+            wrong[i] += step
+            tested += 1
+            if t.accepts(true, wrong):
+                missed.append(f"{item.id}.{name}")
+    print(f"{tested} falsified targets, {tested - len(missed)} noticed")
+    for name in missed:
+        print(f"  not noticed: {name}")
+    return int(bool(missed))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("action", choices=["collect", "run", "falsify"])
+    parser.add_argument("--out", type=Path, default=checks.DATA / "results")
+    args = parser.parse_args()
+    if args.action == "collect":
+        collect()
+        return 0
+    return run(args.out) if args.action == "run" else falsify()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,18 @@
+# R packages for the comparison with public data sets (docs/VALIDATION_PUBLIC_DATA.md).
+# rocker/r-ver pins R and installs CRAN packages from the dated Posit Package Manager
+# snapshot of that R release; Bioconductor 3.20 is the frozen release for R 4.4.
+#   podman build -t breathlab-reference-public scripts/benchmarks/public
+FROM docker.io/rocker/r-ver:4.4.2
+RUN install2.r --error --skipinstalled \
+        jsonlite pROC lme4 lmerTest vegan pamr pls dcurves statpsych dunn.test stabm \
+        ptw ISLR2 BiocManager \
+    && rm -rf /tmp/downloaded_packages
+RUN Rscript -e 'BiocManager::install(version = "3.20", ask = FALSE, update = FALSE); \
+        BiocManager::install(c("limma", "multtest", "MetaboCoreUtils"), ask = FALSE, update = FALSE); \
+        stopifnot(all(c("limma", "multtest", "MetaboCoreUtils") %in% rownames(installed.packages())))'
+# pmp (with the data of MTBLS79) pulls in XVector, which needs the zlib headers
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN Rscript -e 'BiocManager::install("pmp", ask = FALSE, update = FALSE); \
+        stopifnot("pmp" %in% rownames(installed.packages()))'
+RUN install2.r --error --skipinstalled irr && rm -rf /tmp/downloaded_packages

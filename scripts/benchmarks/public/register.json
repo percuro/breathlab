@@ -1,0 +1,306 @@
+{
+ "downloads": {
+  "nist-anova": {
+   "title": "NIST StRD Analysis of Variance datasets (SiRstv, SmLs01-09, AtmWtAg)",
+   "licence": "No licence on the StRD pages; nist.gov: information on NIST sites is public information and may be distributed or copied, unless marked as copyrighted",
+   "licence_url": "https://www.itl.nist.gov/div898/strd/general/disclaim.html",
+   "citation": "NIST Statistical Reference Datasets, https://www.itl.nist.gov/div898/strd/",
+   "files": [
+    {
+     "path": "AtmWtAg.dat",
+     "sha256": "5a1083c9062d3966f244bffa376fc9b033244abf86a0d0dd016af39cd71fb8a7",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/AtmWtAg.dat"
+    },
+    {
+     "path": "SiRstv.dat",
+     "sha256": "5a4f02d7f256e18c30dcad1b81e0260bb810b5ac113f6107e06dee168d07663e",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SiRstv.dat"
+    },
+    {
+     "path": "SmLs01.dat",
+     "sha256": "ad28cac0d4fb79ffea2522b55349083bdea10f12a6f8c46cfbabcccdb4d6b896",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs01.dat"
+    },
+    {
+     "path": "SmLs02.dat",
+     "sha256": "708e32eaf36769abe7533e7dcd1b6dc67091b60df938dd37c4f0e65660ef7b0b",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs02.dat"
+    },
+    {
+     "path": "SmLs03.dat",
+     "sha256": "e18404d0628b78670580b230a3a3b6cd997d959d00f92a2883a4da942b19377a",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs03.dat"
+    },
+    {
+     "path": "SmLs04.dat",
+     "sha256": "1308eb1581f28ce6c9de4ca9520fcc729f916c34f1f9dee10fb6e6581e5b4ce7",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs04.dat"
+    },
+    {
+     "path": "SmLs05.dat",
+     "sha256": "7b1333e6e56ced74145096df774cfb1f6305213cb28f9a8222c418ca85d0c296",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs05.dat"
+    },
+    {
+     "path": "SmLs06.dat",
+     "sha256": "0c0f09a2df05f2e9db5324a6aaeed85647651e874e9f5c3892b8f29fc4a200f7",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs06.dat"
+    },
+    {
+     "path": "SmLs07.dat",
+     "sha256": "fd95c510aa8b3ce7f67ddd32846ccead7d9abae441790336c6fb0fcb0ae3558f",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs07.dat"
+    },
+    {
+     "path": "SmLs08.dat",
+     "sha256": "87dd38dfffeb65d39dbe3e8ba73bd16644fc396c1aad03fc0295225f3ba6aef9",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs08.dat"
+    },
+    {
+     "path": "SmLs09.dat",
+     "sha256": "f4688c5a0d5690fc86fa27e0c5a265eef0b24641e74af27aa72d9615084dd13f",
+     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs09.dat"
+    }
+   ]
+  },
+  "nist-lls": {
+   "title": "NIST StRD Linear Least Squares datasets (Norris, Longley, Pontius, NoInt1, Wampler1, Filip)",
+   "licence": "No licence on the StRD pages; nist.gov: information on NIST sites is public information and may be distributed or copied, unless marked as copyrighted",
+   "licence_url": "https://www.itl.nist.gov/div898/strd/general/disclaim.html",
+   "citation": "NIST Statistical Reference Datasets, https://www.itl.nist.gov/div898/strd/",
+   "files": [
+    {
+     "path": "Filip.dat",
+     "sha256": "403b34689e401d915cb28bd69311d3ca5c3007d88d3b670b00e3203042315072",
+     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Filip.dat"
+    },
+    {
+     "path": "Longley.dat",
+     "sha256": "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea",
+     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Longley.dat"
+    },
+    {
+     "path": "NoInt1.dat",
+     "sha256": "d8234c428dedaa9de23b67df7d04aeee83befae73ceb6b38321b224955a9b667",
+     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/NoInt1.dat"
+    },
+    {
+     "path": "Norris.dat",
+     "sha256": "5ab6906c68a9c4b2eb1661c0cd7d2a09f5a469a6d4e05b6b691f190f5f7b944f",
+     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Norris.dat"
+    },
+    {
+     "path": "Pontius.dat",
+     "sha256": "de60baa5dc66fd804f9316f895bc5aa2b8f791c09d1ecc1ec39f8b199b8c15c7",
+     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Pontius.dat"
+    },
+    {
+     "path": "Wampler1.dat",
+     "sha256": "8bcd6f00dbe8c307ebc5c971e12b950eb3cdb75afbc2b38573082b5fcb0d7fbc",
+     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Wampler1.dat"
+    }
+   ]
+  },
+  "nist-univ": {
+   "title": "NIST StRD Univariate datasets (PiDigits, Lottery, Michelso, NumAcc4)",
+   "licence": "No licence on the StRD pages; nist.gov: information on NIST sites is public information and may be distributed or copied, unless marked as copyrighted",
+   "licence_url": "https://www.itl.nist.gov/div898/strd/general/disclaim.html",
+   "citation": "NIST Statistical Reference Datasets, https://www.itl.nist.gov/div898/strd/",
+   "files": [
+    {
+     "path": "Lottery.dat",
+     "sha256": "956cb33392ee28683aa7978326fc356d1461e4a3b0e5a69d317fd481d02d6255",
+     "url": "https://www.itl.nist.gov/div898/strd/univ/data/Lottery.dat"
+    }
+   ]
+  },
+  "uci-wdbc": {
+   "title": "Breast Cancer Wisconsin (Diagnostic)",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://archive.ics.uci.edu/dataset/17",
+   "citation": "Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B.",
+   "archive": "https://archive.ics.uci.edu/static/public/17/breast+cancer+wisconsin+diagnostic.zip",
+   "files": [
+    {
+     "path": "wdbc.data",
+     "sha256": "d606af411f3e5be8a317a5a8b652b425aaf0ff38ca683d5327ffff94c3695f4a"
+    },
+    {
+     "path": "wdbc.names",
+     "sha256": "840e04e3f20f8a5b326892f3b9cbc01c4cd6f7e6c597630b701ef6c0ac79f5ef"
+    }
+   ]
+  },
+  "uci-sonar": {
+   "title": "Connectionist Bench (Sonar, Mines vs. Rocks)",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://archive.ics.uci.edu/dataset/151",
+   "citation": "Sejnowski, T. & Gorman, R. (1988). Connectionist Bench (Sonar, Mines vs. Rocks) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5T01Q.",
+   "archive": "https://archive.ics.uci.edu/static/public/151/connectionist+bench+sonar+mines+vs+rocks.zip",
+   "files": [
+    {
+     "path": "sonar.all-data",
+     "sha256": "e90434cdbf00fcf93ffa911fe447ae25606979658e60f1d32e155c3b5240234d"
+    },
+    {
+     "path": "sonar.names",
+     "sha256": "f3d650ae9772b1a5021d977fe9f8194259f3dddec1922128c8104cf1c4e7250f"
+    }
+   ]
+  },
+  "uci-gas-drift": {
+   "title": "Gas Sensor Array Drift Dataset",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://archive.ics.uci.edu/dataset/224",
+   "citation": "Vergara, A. (2012). Gas Sensor Array Drift Dataset [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5RP6W.",
+   "archive": "https://archive.ics.uci.edu/static/public/224/gas+sensor+array+drift+dataset.zip",
+   "files": [
+    {
+     "path": "Dataset/batch1.dat",
+     "sha256": "f346beee8e0c5e31ac5961845b6d96a70dc1ccf799481592fb2f0d96a81952e6"
+    },
+    {
+     "path": "Dataset/batch10.dat",
+     "sha256": "30011067c7c05c2b01038f84c73af0c6f1820b622fa2b0ad89111cb4c649f791"
+    },
+    {
+     "path": "Dataset/batch2.dat",
+     "sha256": "07f7e94a9bf4377240f9b230d20c750932fc785d4766b6a4b7fc370a035c825a"
+    },
+    {
+     "path": "Dataset/batch3.dat",
+     "sha256": "a4c7a1a6744df32f0ca139c75c3b4dade7cc99f57a7785d28cb0f62577dd2061"
+    },
+    {
+     "path": "Dataset/batch4.dat",
+     "sha256": "bd76f86be34ffe89f46a27c6fc2b5b8c6ebfcf984dff4b3e5befc76d98034b7f"
+    },
+    {
+     "path": "Dataset/batch5.dat",
+     "sha256": "3f95cb6e4a39a94bbacd2f1984f1754c9fb5eb3221812975ad70edbcea7abaec"
+    },
+    {
+     "path": "Dataset/batch6.dat",
+     "sha256": "83348c504105a5aa5264d1209f2a5d7ba7d9c8bcae60290395f201ac4708ff95"
+    },
+    {
+     "path": "Dataset/batch7.dat",
+     "sha256": "3168cb56d5c9bc29c36184e2e73c9f3474adb3c4a893b1ce0d88b6c47698cfdb"
+    },
+    {
+     "path": "Dataset/batch8.dat",
+     "sha256": "296346b932893ea18c513e23ac5b660f35e1c499fde8254d4804a2ce8a1b4ca7"
+    },
+    {
+     "path": "Dataset/batch9.dat",
+     "sha256": "e019f11f4fa8336ab1f41f7503eb456b3679da0a84eb8032fe6cef90f0547826"
+    }
+   ]
+  },
+  "sacurine": {
+   "title": "ropls 1.38.0 (Bioconductor 3.20): sacurine example files",
+   "licence": "CeCILL",
+   "licence_url": "https://bioconductor.org/packages/3.20/bioc/html/ropls.html",
+   "citation": "Thevenot et al. 2015, J Proteome Res 14:3322 (data of the Bioconductor package ropls)",
+   "archive": "https://bioconductor.org/packages/3.20/bioc/src/contrib/ropls_1.38.0.tar.gz",
+   "files": [
+    {
+     "path": "ropls/DESCRIPTION",
+     "sha256": "1be6336a0053214428e84898114f36eed4e104aa8afba17d5470f578a721e14c"
+    },
+    {
+     "path": "ropls/inst/extdata/sacurine_dataMatrix.tsv",
+     "sha256": "301acaba5fe7154377feb3ad6fcaa7128c4a989604637fcd2bfe76f80737e490"
+    },
+    {
+     "path": "ropls/inst/extdata/sacurine_sampleMetadata.tsv",
+     "sha256": "877ad2306b097e70a3192e7e97edf822337adf348ed08ec5ecace35c1339c325"
+    },
+    {
+     "path": "ropls/inst/extdata/sacurine_variableMetadata.tsv",
+     "sha256": "3205554a4ca4ef55eb2ce51916422ee560bba9a3fe614aae71d54887bbdebe74"
+    }
+   ]
+  },
+  "faahko": {
+   "title": "faahKO 1.46.0 (Bioconductor 3.20), Saghatelian et al. (2004) FAAH knockout LC/MS data",
+   "licence": "LGPL",
+   "licence_url": "https://bioconductor.org/packages/3.20/data/experiment/html/faahKO.html",
+   "citation": "Saghatelian et al. 2004, Biochemistry 43:14332 (Bioconductor package faahKO)",
+   "archive": "https://bioconductor.org/packages/3.20/data/experiment/src/contrib/faahKO_1.46.0.tar.gz",
+   "files": [
+    {
+     "path": "faahKO/DESCRIPTION",
+     "sha256": "b7088cb2aaab53aa56751da7e985a25795c9f30d2c0bb47c2c1cf3e00ddf88a8"
+    },
+    {
+     "path": "faahKO/inst/cdf/KO/ko15.CDF",
+     "sha256": "ddf28f8db553b1ce435c1b36044c053b8847fce5420a00872a6a8da8668562b7"
+    },
+    {
+     "path": "faahKO/inst/cdf/WT/wt15.CDF",
+     "sha256": "ec1337e750de15ecaa25b297dd0ce76ff94e1ee7f90e394f2e3e64e87514caa3"
+    }
+   ]
+  },
+  "msdata": {
+   "title": "msdata 0.46.0 (Bioconductor 3.20), Various Mass Spectrometry raw data example files",
+   "licence": "GPL (>= 2)",
+   "licence_url": "https://bioconductor.org/packages/3.20/data/experiment/html/msdata.html",
+   "citation": "Bioconductor package msdata",
+   "archive": "https://bioconductor.org/packages/3.20/data/experiment/src/contrib/msdata_0.46.0.tar.gz",
+   "files": [
+    {
+     "path": "msdata/DESCRIPTION",
+     "sha256": "b3e844c3d81bff3426c95f9a4f2aa1d5284892f3f5323228200c906173eb1587"
+    },
+    {
+     "path": "msdata/inst/CE-MS/CEMS_10ppm.mzML",
+     "sha256": "97a80bddd952402dcdd9d78e59415416f66a306b6d02c217ccd82aea2ae0119e"
+    }
+   ]
+  },
+  "riassigner": {
+   "title": "RECETOX RIAssigner v0.6.1 (GitHub release tag): LICENSE and tests/data",
+   "licence": "MIT",
+   "licence_url": "https://github.com/RECETOX/RIAssigner",
+   "citation": "Hecht et al. 2022, J Open Source Softw 7:4337",
+   "archive": "https://api.github.com/repos/RECETOX/RIAssigner/tarball/v0.6.1",
+   "files": [
+    {
+     "path": "RECETOX-RIAssigner-6a306d8/LICENSE",
+     "sha256": "4ea8d799c5d5bff7f9687ed0101e48fbc9d8ba98a1a057749437f4acecf70ccf"
+    },
+    {
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/Alkanes_20210325.csv",
+     "sha256": "fb9180ffe8ff97728fd9961ab272684883fb0d401b41ce44db9c0f6c450a9d09"
+    },
+    {
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/Alkanes_retention_index.csv",
+     "sha256": "8766bcccd8edab7e2ed4cae0b151b18bad8ade6ec9349ebd04d919adfc861b81"
+    },
+    {
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/Alkanes_ri.csv",
+     "sha256": "9818feb9573fb8e7829e338a4a6a3033c27f590eea3af327608f3ae7b080de7a"
+    }
+   ]
+  },
+  "epir": {
+   "title": "epiR 3.0.3 (CRAN), Tools for the Analysis of Epidemiological Data",
+   "licence": "GPL (>= 2)",
+   "licence_url": "https://cran.r-project.org/package=epiR",
+   "citation": "CRAN package epiR, example of epi.tests",
+   "archive": "https://cran.r-project.org/src/contrib/epiR_3.0.3.tar.gz",
+   "files": [
+    {
+     "path": "epiR/DESCRIPTION",
+     "sha256": "ef99fbd9865ddba46bb9b53ff540f55e26fb56173d74d9a947ec8138b21a7943"
+    },
+    {
+     "path": "epiR/man/epi.tests.Rd",
+     "sha256": "8b063ef270a7f6841ed12b6e48ef24febe72250dcf93596d2114f47f60943890"
+    }
+   ]
+  }
+ }
+}
