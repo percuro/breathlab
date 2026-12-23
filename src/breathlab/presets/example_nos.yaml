@@ -1,0 +1,45 @@
+# Example of a file-name scheme for eNose files (Airsense PEN3 .nos), DESIGN §4.2.
+#   <date>-<HHMM>_<subject>-<A|B>[_T<n>][_rerun][_SN<deviceNo>].nos
+# Use:   use: preset:example_nos
+#        sources: [{id: enose, root: ~/data/breathlab/studies/<study>/raw}]
+#
+# Known inconsistencies handled: dates as YYYYMMDD or DDMMYY, replicate a/A,
+# missing device token (fallback layout, reported). Implausible dates (e.g. a
+# year typo 2029) are reported, never corrected; the header start time wins.
+# A missing timepoint stays empty (no default), so files with and without
+# "_T0" never collide. "_rerun" is recorded; with "duplicates: keep_latest" the
+# later acquisition is kept and the dropped one is listed for review.
+fields:
+  subject_id: {pattern: "[A-Za-z]*\\d+", transform: [lower]}
+  replicate: {pattern: "[ABab]", transform: [upper]}
+  timepoint: {pattern: "[Tt]\\d+", transform: [upper]}
+  rerun:
+    type: bool
+    pattern: "(?i:rerun)"
+    transform: [lower]
+    map: {rerun: true}
+    default: false
+    description: "File name marks a re-run (_rerun)"
+  device_id: {pattern: "\\d+"}
+  acquired_at:
+    formats: ["%Y%m%d", "%d%m%y"]
+    plausible: ["2015-01-01", "today"]
+resolve:
+  precedence:
+    acquired_at: [header, path]
+    device_id: [header, path]
+  duplicates: keep_latest
+# device_id (from the file header) keeps the same subject measured on two devices
+# as two measurements instead of a duplicate
+measurement_id: "{subject_id}_{replicate}_{timepoint}_{modality}_{device_id}"
+sources:
+  - id: enose
+    reader: nos
+    include: "**/*.nos"
+    ignore_case: true
+    constants: {modality: enose}
+    from_header: [acquired_at, device_id, firmware]
+    layouts:
+      - "**/{acquired_at:\\d{8}|\\d{6}}-{_hhmm:\\d{4}}_{subject_id}-{replicate}[_{timepoint}][_{rerun}]_SN{device_id}.nos"
+      # fallback: device token missing
+      - "**/{acquired_at:\\d{8}|\\d{6}}-{_hhmm:\\d{4}}_{subject_id}-{replicate}[_{timepoint}][_{rerun}].nos"

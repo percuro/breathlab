@@ -1,0 +1,6 @@
+# Ready features from a table (config section `feature_tables:`): peak or concentration
+# tables made by other software. Nothing is fitted here; what was done to all samples
+# before the import is not part of the cross-validation and is reported as such.
+steps:
+  - {id: measurements, step: ingest.measurements}
+  - {id: table, step: features.from_table}

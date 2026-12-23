@@ -1,0 +1,6 @@
+# eNose (PEN3) summary features per sensor instead of the raw curve:
+# signed peak, time to peak, AUC, end value (no curve shape assumed).
+steps:
+  - {id: measurements, step: ingest.measurements}
+  - {id: signals, step: ingest.signals}
+  - {id: features, step: enose.features}

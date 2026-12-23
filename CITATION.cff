@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use breathlab, please cite it as below."
+title: "breathlab: reproducible statistics and machine learning for exhaled-breath data"
+type: software
+authors:
+  - name: "The breathlab authors"
+license: Apache-2.0
+repository-code: "https://github.com/percuro/breathlab"
+keywords:
+  - breath analysis
+  - breathomics
+  - electronic nose
+  - mass spectrometry
+  - cross-validation

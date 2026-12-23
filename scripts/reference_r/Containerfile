@@ -1,0 +1,7 @@
+# R reference implementations for the validation dossier (DESIGN §9 M24 B).
+# rocker/r-ver pins R and installs CRAN packages from the dated Posit Package Manager
+# snapshot of that R release, so the image is reproducible.
+#   podman build -t breathlab-reference-r scripts/reference_r
+FROM docker.io/rocker/r-ver:4.4.2
+RUN install2.r --error --skipinstalled pROC lme4 lmerTest vegan irr jsonlite \
+    && rm -rf /tmp/downloaded_packages

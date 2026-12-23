@@ -1,0 +1,3 @@
+# Empty project: add sources, tables and a pipeline on the other pages.
+pipeline:
+  steps: []

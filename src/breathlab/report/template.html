@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="{{ lang }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+:root { --fg:#1d1d1d; --muted:#666; --line:#d8d8d8; --bg:#fff; --soft:#f5f5f5; }
+body { font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); margin: 0 auto; max-width: 1100px; padding: 24px 16px; }
+h1 { font-size: 1.6em; margin-bottom: .2em; } h2 { border-bottom: 1px solid var(--line); padding-bottom: .2em; margin-top: 2em; }
+h3 { font-size: 1.05em; margin: 1.6em 0 .4em; }
+.meta, .notes, .cite { color: var(--muted); font-size: .9em; } .cite { font-style: italic; }
+table { border-collapse: collapse; font-size: .85em; margin: .4em 0; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 3px 7px; text-align: right; white-space: nowrap; }
+th { background: var(--soft); } td:first-child, th:first-child { text-align: left; }
+.stages { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.stage { min-width: 150px; background: var(--soft); border-radius: 6px; padding: 6px; }
+.stage h4 { margin: 0 0 6px; font-size: .8em; text-transform: uppercase; color: var(--muted); }
+.step { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; margin-bottom: 6px; font-size: .8em; }
+.step b { display: block; } .step .nested { margin-left: 8px; border-left: 2px solid var(--line); padding-left: 6px; }
+.desc { border-style: dashed; }
+img { max-width: 100%; height: auto; border: 1px solid var(--line); }
+.headline { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+.headline p.lead { font-size: 1.1em; margin: .3em 0; }
+.chip { display: inline-block; border-radius: 12px; padding: 1px 10px; font-size: .85em; border: 1px solid var(--line); }
+.chip.warnings { background: #fff4e0; border-color: #e69f00; } .chip.clean { background: var(--soft); }
+{{ print_css }}
+.icons { display: grid; grid-template-columns: repeat(10, 12px); gap: 3px; margin: 4px 0 8px; }
+.icons span { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #0072B2; }
+.icons span.on { background: #0072B2; }
+details pre { background: var(--soft); padding: 8px; overflow-x: auto; font-size: .8em; }
+</style></head><body>
+<h1>{{ title }}</h1>
+<p class="meta">{{ t("Project") }} {{ project }} · {{ t("run") }} {{ run }} · {{ created }} · breathlab {{ version }} · {{ t("seed") }} {{ seed }}</p>
+{% if synthetic %}<p class="chip warnings">{{ t("Synthetic demo data made by breathlab - not a study. The numbers say nothing about breath.") }}</p>{% endif %}
+
+{% for c in comparisons %}<div class="headline">
+<h2 style="margin-top:0;border:0">{{ c.title }}{% if c.model %} <span class="meta">· {{ c.model }}</span>{% endif %}</h2>
+{% for s in c.headline %}<p class="{% if loop.first %}lead{% else %}notes{% endif %}">{{ s }}</p>{% endfor %}
+<p><span class="chip {{ c.status }}">{{ c.status_label }}</span></p>
+{% for w in c.warnings %}<p class="notes">&#9888; {{ w }}</p>{% endfor %}
+{% for row in c.icons %}<p class="notes" style="margin-bottom:0">{{ row.sentence }}</p>
+<div class="icons" role="img" aria-label="{{ row.sentence }}">{% for i in range(100) %}<span{% if i < row.x %} class="on"{% endif %}></span>{% endfor %}</div>{% endfor %}
+{% if c.health %}<details open><summary>{{ t("Data check: devices, months, separation (descriptive)") }}</summary>{{ c.health }}
+<p class="notes">{{ separation_help }}</p></details>{% endif %}
+</div>{% endfor %}
+{% if comparisons %}<p class="notes">{{ evidence_help }}</p>{% endif %}
+
+<h2>{{ t("Analysis plan") }}</h2>
+{% if plan %}<p>{% if plan.follows %}{{ t("This run follows the locked plan, version {version} ({date}).", version=plan.version, date=plan.locked_at) }}{% else %}<b>{{ t("This run does not follow the locked plan") }}</b> ({{ t("newest version {version}, {date}", version=plan.version, date=plan.locked_at) }}).{% endif %}</p>
+<table><tr><th>{{ t("version") }}</th><th>{{ t("locked at") }}</th><th>{{ t("note") }}</th></tr>{% for v in plan.versions %}<tr><td>{{ v.version }}</td><td>{{ v.locked_at }}</td><td>{{ v.note }}</td></tr>{% endfor %}</table>
+{% else %}<p class="notes">{{ t("The plan was not locked before this run (locking is optional).") }}</p>{% endif %}
+
+<h2>{{ t("Pipeline") }}</h2>
+<div class="stages">
+{% for stage, steps in stages %}<div class="stage"><h4>{{ stage }}</h4>
+{% for step in steps %}<div class="step{% if step.descriptive %} desc{% endif %}"><b>{{ step.id }}</b>{{ step.type }}{% if step.params %}<br><span class="meta">{{ step.params }}</span>{% endif %}
+{% for child in step.children %}<div class="nested">{{ child }}</div>{% endfor %}</div>
+{% endfor %}</div>{% endfor %}
+</div>
+<p class="notes">{{ t("Dashed: descriptive steps (may use labels; never feed a model).") }}</p>
+<details class="mermaid-source"><summary>{{ t("Mermaid source of the graph") }}</summary><pre>{{ mermaid }}</pre></details>
+
+{% if stard %}<h2>{{ t("Data flow (STARD-style counts)") }}</h2>{{ stard }}{% endif %}
+
+{% if design %}<h2>{{ t("Study design") }}</h2>{{ design }}
+<p class="notes">{{ t("What is compared (outcome) and how the persons relate to the conditions (design), from the group assignment; counts only.") }}</p>{% endif %}
+{% if balance %}<h3>{{ t("Balance over technical fields") }}</h3>{{ balance }}{% endif %}
+
+<h2>{{ t("Results") }}</h2>
+{% for item in items %}
+<h3>{{ item.title }}</h3>
+{% if item.kind == "table" %}{% if item.html %}{{ item.html }}{% endif %}
+{% else %}<img alt="{{ item.title }}" data-figure="{{ item.file }}" src="data:image/png;base64,{{ item.png }}">{% endif %}
+{% if item.notes %}<p class="notes">{{ item.notes }}</p>{% endif %}
+{% for c in item.citations %}<p class="cite">{{ c }}</p>{% endfor %}
+{% endfor %}
+
+{% if methods %}<h2>{{ t("Methods (draft)") }}</h2>
+{% for p in methods %}<p>{{ p }}</p>{% endfor %}
+<p class="notes">{{ t("Generated from the settings of this run; also saved as methods.md, the references as references.bib.") }}</p>{% endif %}
+
+<h2>{{ t("TRIPOD+AI checklist (Collins et al., BMJ 2024)") }}</h2>{{ tripod }}
+<p class="notes">{{ t("\"filled\": documented by this run; \"needs your input\": the authors add what the run cannot know.") }}</p>
+
+{% if references %}<h2>{{ t("References") }}</h2>
+{% for r in references %}<p class="cite">{{ r }}</p>{% endfor %}
+<p class="notes">{{ t("Citations marked [unverified] have not been checked against the source yet.") }}</p>{% endif %}
+
+<h2>{{ t("Software") }}</h2>{{ software }}
+<p class="notes">{{ t("breathlab is research software and not a medical device: results describe this study and must not be used for decisions about the care of individual patients.") }}</p>
+</body></html>

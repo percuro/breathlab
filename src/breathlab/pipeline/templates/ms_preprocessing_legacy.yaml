@@ -1,0 +1,5 @@
+# MS preprocessing with the former divisor: the implicit-zero mean divides by the
+# number of scans holding any peak. Only to compare with earlier results (DESIGN §5.1).
+use: template:ms_preprocessing
+steps:
+  - {id: aggregate, params: {divisor: legacy}}

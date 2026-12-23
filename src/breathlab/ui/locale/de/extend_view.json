@@ -1,0 +1,12 @@
+{
+ "A new run with the settings of this run and the models chosen here. They are fitted on the same outer folds and compared with the primary model; every other step comes from the cache. The plan stays as it is.": "Ein neuer Lauf mit den Einstellungen dieses Laufs und den hier gewählten Modellen. Sie werden auf denselben äußeren Folds angepasst und mit dem primären Modell verglichen; alle anderen Schritte kommen aus dem Cache. Der Plan bleibt, wie er ist.",
+ "Add models": "Modelle ergänzen",
+ "Already in this run.": "Schon in diesem Lauf.",
+ "CNN: training epochs": "CNN: Trainingsepochen",
+ "Choose at least one model to add.": "Mindestens ein Modell wählen.",
+ "Chosen after the results were seen: the report names these models as added later and not pre-specified (exploratory).": "Gewählt nach Sicht der Ergebnisse: Der Bericht nennt diese Modelle nachträglich ergänzt und nicht vorab festgelegt (explorativ).",
+ "Empty: the default (300; 30 in a quick check).": "Leer: der Standard (300; 30 im Quick check).",
+ "Run with the added models started (job {id}).": "Lauf mit den ergänzten Modellen gestartet (Auftrag {id}).",
+ "Start": "Starten",
+ "The run has no main cross-validation (step 'cv').": "Der Lauf hat keine Haupt-Kreuzvalidierung (Schritt 'cv')."
+}

@@ -1,0 +1,14 @@
+{
+ "The device alone separates {case} from {control} (separation {value}): the model may learn the device instead of the breath.": "Das Gerät allein unterscheidet {case} von {control} (Trennung {value}): Das Modell könnte das Gerät statt des Atems lernen.",
+ "The measurement date alone separates {case} from {control} (separation {value}): groups measured at different times can differ for reasons other than breath.": "Das Messdatum allein unterscheidet {case} von {control} (Trennung {value}): Zu verschiedenen Zeiten gemessene Gruppen können sich aus anderen Gründen als dem Atem unterscheiden.",
+ "The recording length alone separates {case} from {control} (separation {value}): different recording protocols per group can explain a result.": "Die Aufnahmelänge allein unterscheidet {case} von {control} (Trennung {value}): Unterschiedliche Aufnahmeprotokolle je Gruppe können ein Ergebnis erklären.",
+ "With {a} and {b} persons, an AUC of {auc} would have a 95 % CI of about {lo} to {hi}.": "Mit {a} und {b} Probanden hätte eine AUC von {auc} ein 95-%-Konfidenzintervall von etwa {lo} bis {hi}.",
+ "Counts per device and month": "Anzahlen pro Gerät und Monat",
+ "Measurement date": "Messdatum",
+ "Month": "Monat",
+ "Persons per device, measurements per month": "Probanden pro Gerät, Messungen pro Monat",
+ "Precision with these group sizes": "Genauigkeit mit diesen Gruppengrößen",
+ "Data check": "Datenprüfung",
+ "How the groups are spread over devices, dates and recording lengths": "Wie sich die Gruppen auf Geräte, Messtage und Aufnahmelängen verteilen",
+ "None of these properties alone separates the groups.": "Keine dieser Eigenschaften unterscheidet die Gruppen für sich allein."
+}

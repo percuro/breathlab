@@ -1,0 +1,15 @@
+# GC-IMS study (G.A.S. .mea files): the file names are read automatically (check them on
+# the Data page). Set the GC-IMS values in the card Analysis (settings, group GC-IMS):
+# smoothing and the grid have no default.
+sources:
+  - id: gcims
+    root: DATA_FOLDER
+    reader: gas_mea
+    include: ["**/*.mea"]
+    ignore_case: true
+    constants: {modality: gcims}
+    from_header: [acquired_at]
+resolve:
+  precedence: {acquired_at: [header, path]}
+pipeline:
+  use: template:standard_gcims

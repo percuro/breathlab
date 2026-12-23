@@ -1,0 +1,18 @@
+{
+ "Add rule": "Regel hinzufügen",
+ "Default off": "Standard: aus",
+ "Default on": "Standard: an",
+ "Default {value}": "Standard: {value}",
+ "Enter valid YAML, e.g. [1, 2] or key: value": "Geben Sie gültiges YAML ein, z. B. [1, 2] oder schlüssel: wert",
+ "Property": "Eigenschaft",
+ "Remove rule": "Regel entfernen",
+ "Rule": "Regel",
+ "Stage {stage} · scope {scope}": "Phase {stage} · Bereich {scope}",
+ "This step has no parameters.": "Dieser Schritt hat keine Parameter.",
+ "Values": "Werte",
+ "from": "von",
+ "in range": "im Bereich",
+ "is one of": "ist eines von",
+ "to": "bis",
+ "Handles data only: it makes no claim about a method.": "Verarbeitet nur Daten: Der Schritt stellt keine Behauptung über eine Methode auf."
+}

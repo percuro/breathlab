@@ -1,0 +1,13 @@
+breathlab
+Copyright 2026 The breathlab authors
+
+This product includes software developed by third parties:
+
+- The layout of G.A.S. `.mea` files read by src/breathlab/io/readers/mea.py follows the
+  reader of gc-ims-tools (https://github.com/Charisma-Mannheim/gc-ims-tools), BSD-3-Clause,
+  Copyright (c) 2021, Competency Center for Chemometrics Mannheim. No code was copied.
+- Vue Flow and its dependencies, bundled in src/breathlab/ui/flow/lib/ (MIT and other
+  permissive licences; texts in src/breathlab/ui/flow/lib/THIRD_PARTY_LICENSES.txt).
+
+The Python packages breathlab depends on are not bundled in the source distribution;
+their licences are listed by `python scripts/third_party_licenses.py`.

@@ -1,0 +1,18 @@
+{
+ "mzTab-M: samples and features are read from the file's own layout.": "mzTab-M: Proben und Merkmale werden aus dem Aufbau der Datei gelesen.",
+ "{n} empty cell(s): see 'Missing values' under Additional analyses": "{n} leere Zelle(n): siehe „Fehlende Werte“ unter Zusätzliche Auswertungen",
+ "Cannot read the table: {error}": "Die Tabelle kann nicht gelesen werden: {error}",
+ "Column with the feature name": "Spalte mit dem Merkmalsnamen",
+ "Column with the sample name": "Spalte mit dem Probennamen",
+ "Each sample name is taken as the person ID. Groups come from a label table (card Comparison).": "Jeder Probenname gilt als Personen-ID. Die Gruppen kommen aus einer Label-Tabelle (Karte Vergleich).",
+ "Feature table": "Merkmalstabelle",
+ "One feature per row": "Ein Merkmal je Zeile",
+ "One sample per row": "Eine Probe je Zeile",
+ "Saved.": "Gespeichert.",
+ "Sheet": "Tabellenblatt",
+ "Table {name} cannot be read: {error}": "Tabelle {name} kann nicht gelesen werden: {error}",
+ "Table {name}: not confirmed yet - please check once how it is read.": "Tabelle {name}: noch nicht bestätigt - bitte einmal prüfen, wie sie gelesen wird.",
+ "Table {name}: {samples} samples x {features} features": "Tabelle {name}: {samples} Proben x {features} Merkmale",
+ "What is one row of the table?": "Was ist eine Zeile der Tabelle?",
+ "{samples} samples x {features} features, e.g. {examples}": "{samples} Proben x {features} Merkmale, z. B. {examples}"
+}

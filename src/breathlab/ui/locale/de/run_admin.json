@@ -1,0 +1,20 @@
+{
+ "Archive": "Archivieren",
+ "Back into the list": "Zurück in die Liste",
+ "Copy the folder path": "Ordnerpfad kopieren",
+ "Delete ...": "Löschen …",
+ "Delete run {run}?": "Lauf {run} löschen?",
+ "Delete": "Löschen",
+ "Models were added to this run in {runs}; those runs stay.": "Zu diesem Lauf wurden in {runs} Modelle ergänzt; diese Läufe bleiben.",
+ "Name and note ...": "Name und Notiz …",
+ "Name and note": "Name und Notiz",
+ "Not deleted: the analysis of this run is still running.": "Nicht gelöscht: Die Auswertung dieses Laufs läuft noch.",
+ "Note": "Notiz",
+ "Open folder": "Ordner öffnen",
+ "Path copied.": "Pfad kopiert.",
+ "Run archived.": "Lauf archiviert.",
+ "Run back in the list.": "Lauf wieder in der Liste.",
+ "Run deleted.": "Lauf gelöscht.",
+ "The run folder with its report, tables and private files is removed. Steps in the cache stay, so the same analysis computes quickly again.": "Der Laufordner mit Bericht, Tabellen und privaten Dateien wird entfernt. Die Schritte im Cache bleiben, die gleiche Auswertung ist also schnell wieder gerechnet.",
+ "Your own name and note for this run; the record of what ran stays unchanged.": "Ihr eigener Name und eine Notiz zu diesem Lauf; das Protokoll dessen, was gerechnet wurde, bleibt unverändert."
+}

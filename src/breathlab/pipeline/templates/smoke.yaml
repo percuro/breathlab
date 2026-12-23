@@ -1,0 +1,10 @@
+# Tiny budget for a quick end-to-end check of any standard template:
+#   pipeline: {use: [template:standard_enose, template:smoke], steps: [...]}
+steps:
+  - id: cv
+    params: {outer_k: 3, outer_repeats: 1, inner_k: 3, max_candidates: 2, n_jobs: 1}
+    steps:
+      - {id: rf, params: {n_estimators: 50}}
+  - {id: auc, params: {n_boot: 200}}
+  - {id: permutation, params: {mode: fixed, n: 19, n_jobs: 1}}
+  - {id: permanova, params: {n_permutations: 99}}

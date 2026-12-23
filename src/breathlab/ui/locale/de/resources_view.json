@@ -1,0 +1,14 @@
+{
+ "Computing power": "Rechenleistung",
+ "{n} of {cores} cores": "{n} von {cores} Kernen",
+ "{n} of {cores} cores, {jobs} analyses at the same time": "{n} von {cores} Kernen, {jobs} Analysen gleichzeitig",
+ "{var} sets the cores for this breathlab ({n}); the values below apply when it is started without it.": "{var} legt die Kerne für dieses breathlab fest ({n}); die Werte unten gelten, wenn es ohne diese Variable gestartet wird.",
+ "Cores for analyses": "Kerne für Analysen",
+ "Default {n} of {cores}: every core but one, so the computer stays usable": "Vorgabe {n} von {cores}: alle Kerne bis auf einen, damit der Rechner bedienbar bleibt",
+ "cores": "Kerne",
+ "Analyses at the same time": "Analysen gleichzeitig",
+ "Default 1; they share the cores": "Vorgabe 1; sie teilen sich die Kerne",
+ "Cores per analysis: {n}. A change applies to analyses that start later; the number of cores changes the run time, never the results.": "Kerne je Analyse: {n}. Eine Änderung gilt für Analysen, die danach starten; die Zahl der Kerne ändert die Laufzeit, nie die Ergebnisse.",
+ "Enter a whole number from 1 to {n}": "Geben Sie eine ganze Zahl von 1 bis {n} ein",
+ "The setting could not be saved": "Die Einstellung konnte nicht gespeichert werden"
+}

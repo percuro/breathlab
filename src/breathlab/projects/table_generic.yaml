@@ -1,0 +1,6 @@
+# Feature table: ready features of many samples (CSV, XLSX or mzTab-M) made by other
+# software. Check how the table is read on the Files card, then add a label table with
+# the groups (card Comparison) and run.
+feature_tables: []
+pipeline:
+  use: template:standard_table

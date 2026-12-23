@@ -1,0 +1,18 @@
+# Standard eNose analysis: raw curves (all sensors x seconds) + analysis block.
+# Replicates stay separate rows; the CV is grouped by subject. Their agreement (ICC,
+# Bland-Altman; no labels) is described by qc.replicates. The data overview
+# (describe.dataset / curves / sensors / drift / structure / quality, descriptive)
+# reads the raw curves of every cohort of the question, before any replicate step.
+#   pipeline:
+#     use: template:standard_enose
+#     steps:
+#       - {id: data, params: {contrast: <name>}}
+use: [template:enose_preprocessing, template:analysis]
+steps:
+  - {id: repeatability, step: qc.replicates, after: curve}
+  - {id: overview, step: describe.dataset, after: cohorts}
+  - {id: overview_curves, step: describe.curves, after: overview}
+  - {id: overview_sensors, step: describe.sensors, after: overview_curves}
+  - {id: overview_drift, step: describe.drift, after: overview_sensors}
+  - {id: overview_structure, step: describe.structure, after: overview_drift}
+  - {id: overview_quality, step: describe.quality, after: overview_structure}

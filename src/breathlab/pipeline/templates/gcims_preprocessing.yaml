@@ -1,0 +1,19 @@
+# GC-IMS raw data (dev log M21): every step looks at one run only (no fitting over
+# samples, no labels). Values without a literature default must be set:
+#   pipeline:
+#     use: template:gcims_preprocessing
+#     steps:
+#       - {id: crop, params: {rt_min: <s>, dt_min: <RIP-relative, e.g. after the RIP>}}
+#       - {id: smooth, params: {window: <points>, order: <2>}}
+#       - {id: grid, params: {rt_start: .., rt_end: .., rt_width: .., dt_start: ..,
+#                             dt_end: .., dt_width: ..}}
+# Optional: ims.align (external reference run, right after select), ims.targeted
+# instead of the grid (frozen windows), features.internal_standard after the features.
+steps:
+  - {id: measurements, step: ingest.measurements}
+  - {id: signals, step: ingest.signals}
+  - {id: select, step: ims.select}
+  - {id: rip, step: ims.rip_relative}
+  - {id: crop, step: ims.crop}
+  - {id: smooth, step: ims.smooth}
+  - {id: grid, step: ims.grid}

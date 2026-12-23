@@ -1,0 +1,16 @@
+# GC-MS study (ANDI-MS .cdf; mzML / mzXML of GC runs are read as chromatograms when
+# chosen on the start page): the file names are read automatically (check them on the
+# Data page). Set the GC-MS values in the card Analysis (settings, group GC-MS): the
+# retention-time window, the baseline and the grid have no default.
+sources:
+  - id: gcms
+    root: DATA_FOLDER
+    reader: andi_ms
+    include: ["**/*.cdf"]
+    ignore_case: true
+    constants: {modality: gcms}
+    from_header: [acquired_at]
+resolve:
+  precedence: {acquired_at: [header, path]}
+pipeline:
+  use: template:standard_gcms

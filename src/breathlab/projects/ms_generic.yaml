@@ -1,0 +1,14 @@
+# MS study (centroided MS1 .mzML files): the file names are read
+# automatically (check them on the Data page), then choose groups and run.
+sources:
+  - id: ms
+    root: DATA_FOLDER
+    reader: mzml
+    include: ["**/*.mzML"]
+    ignore_case: true
+    constants: {modality: ms}
+    from_header: [acquired_at]
+resolve:
+  precedence: {acquired_at: [header, path]}
+pipeline:
+  use: [template:standard_ms, template:ms_strict]

@@ -1,0 +1,9 @@
+# Standard GC-MS analysis: GC-MS preprocessing (set its values, see
+# template:gcms_preprocessing) + analysis block.
+#   pipeline:
+#     use: template:standard_gcms
+#     steps:
+#       - {id: baseline, params: {lam: <..>, p: <..>}}
+#       - {id: grid, params: {start: <..>, end: <..>, width: <..>, mz_min: <..>, mz_max: <..>}}
+#       - {id: data, params: {contrast: <name>}}
+use: [template:gcms_preprocessing, template:analysis]

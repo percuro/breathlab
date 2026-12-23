@@ -1,0 +1,56 @@
+# --- study data: never in git (see scripts/check_no_data.py) ---
+.data
+.data/
+/data/
+runs/
+private/
+*.nos
+*.mzML
+*.mzml
+*.mzXML
+*.wiff
+*.wiff2
+*.wiff.scan
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.pkl
+# synthetic fixtures are allowed
+!tests/fixtures/**
+
+# --- Python / tooling ---
+.venv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- editors / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# --- local Claude Code settings ---
+.claude/settings.local.json
+
+# agent worktrees (Claude Code)
+.claude/worktrees/
+frontend/flow/node_modules/
+
+# built manual (DESIGN §9 M26: never committed)
+_site/
+docs/manual/_build/
+
+# --- written by scripts/install_linux.sh for the installed copy only ---
+src/breathlab/BUILD_INFO.json

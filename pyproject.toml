@@ -1,0 +1,150 @@
+[project]
+name = "breathlab"
+version = "0.1.0"
+description = "Modular, config-driven analysis of exhaled-breath data (MS / eNose)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["breath analysis", "breathomics", "electronic nose", "mass spectrometry"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+requires-python = ">=3.12"
+dependencies = [
+    "jinja2>=3.1",
+    "joblib>=1.4",
+    "matplotlib>=3.9",
+    "nicegui>=2.0",
+    "numpy>=2.0",
+    "openpyxl>=3.1",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "pydantic>=2.8",
+    "pymzml>=2.5",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.8",  # l1_ratio alone defines the elastic net from 1.8 on
+    "scipy>=1.14",
+    "skops>=0.16",
+    "statsmodels>=0.14",
+    "threadpoolctl>=3.1",  # limits the threads of the numeric libraries (dev log R8)
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# 1D CNN (model.cnn, DESIGN §9 U9 part F); CPU build, see [tool.uv.sources]
+deep = ["torch>=2.5"]
+# its own window instead of the browser (DESIGN §9 R6): Qt on Linux (wheels, no compiler),
+# the system's web view on Windows (Edge) and macOS (WebKit)
+app = [
+    "pywebview[qt]>=5.3; sys_platform == 'linux'",
+    "pywebview>=5.3; sys_platform != 'linux'",
+]
+# PDF report (DESIGN §9 M25 C); an extra while the licence of pyphen (GPL / LGPL / MPL-1.1,
+# pulled in by WeasyPrint) is decided
+pdf = ["weasyprint>=66"]
+
+[project.scripts]
+breathlab = "breathlab.cli:main"
+
+[project.gui-scripts]
+breathlab-app = "breathlab.app:main"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100",
+    "mypy>=1.11",
+    "pandas-stubs",
+    "pre-commit>=3.8",
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "pytest-xdist>=3.8.0",
+    "ruff>=0.6",
+    "types-pyyaml",
+    "vulture>=2.16",
+    "torch>=2.5",  # model.cnn tests (the optional extra 'deep')
+    "weasyprint>=66",
+]
+docs = [
+    "furo>=2025.12.19",
+    "myst-parser>=4",
+    "sphinx>=9",
+]
+
+# packages of the app (scripts/build_app.py; DESIGN §9 R6): not installed by default
+build = ["pyinstaller>=6.10"]
+
+[tool.uv]
+default-groups = ["dev", "docs"]
+
+# PyTorch CPU wheels (no CUDA libraries) on Linux and Windows; PyPI on macOS
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PTH", "RUF"]
+# Step classes declare inputs/outputs as class attributes (typed ClassVar on the base).
+ignore = ["RUF012"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+# -n auto: tests run in parallel (pytest-xdist); worksteal evens out the long ML tests
+addopts = "-ra --strict-markers -n auto --dist worksteal"
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/breathlab"]
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# NiceGUI layout code: callbacks chain actions in lambdas, refreshables are typed loosely
+module = [
+    "breathlab.ui.app",
+    "breathlab.ui.pages",
+    "breathlab.ui.views",
+    "breathlab.ui.cohorts_page",
+    "breathlab.ui.widgets",
+    "breathlab.ui.forms",
+    "breathlab.ui.guide",
+    "breathlab.ui.names",
+]
+disable_error_code = ["func-returns-value", "misc", "union-attr", "arg-type"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]  # embedded YAML / mzML snippets
+"src/breathlab/ui/**" = ["E501", "B023"]
+"scripts/vulture_whitelist.py" = ["B018"]  # bare names are the whitelist format  # UI layout code: long labels; loop values bound via lambda defaults
+
+[tool.vulture]
+# Dead-code guard (pre-commit). Code used only by tests counts as unused unless it is
+# listed with its reason in scripts/vulture_whitelist.py.
+paths = ["src/breathlab", "scripts/vulture_whitelist.py"]
+min_confidence = 60
+ignore_decorators = [
+    "@register_step", "@register_reader", "@*.command", "@app.callback", "@app.get",
+    "@field_validator", "@model_validator", "@media",
+]
+# pydantic / logging / sqlite hooks and the Permissions protocol argument; the evidence
+# declarations of steps and parameters, read by name (pipeline/step.py, DESIGN §9 R1)
+ignore_names = [
+    "model_config", "model_post_init", "handleError", "row_factory", "owner",
+    "basis", "grid_basis", "data_handling",
+]

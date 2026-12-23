@@ -1,0 +1,37 @@
+# Example of a file-name scheme for MS runs (centroided MS1 mzML from msconvert), DESIGN §4.1.
+#   <pos|neg>_<ID>[...][_direct|_bag]_YYYYMMDD[-<sample>].mzML
+# Use:   use: preset:example_mzml
+#        sources: [{id: ms, root: ~/data/breathlab/studies/<study>/mzml}]
+#
+# The ID is the leading letters+digits of the second
+# field, lower-cased; "direct" marks direct runs, everything else is a bag run.
+# Several samples per .wiff (suffix "-Sample 2", "-TuneSampleID (3)") share one
+# measurement_id; the latest startTimeStamp is
+# kept and the others are listed (flagged for review if about as long as the kept
+# run). Files in an "excluded/" folder are ignored.
+fields:
+  subject_id: {pattern: "[A-Za-z]+\\d+", transform: [lower]}
+  sample_type:
+    pattern: "(?i:direct|bag)"
+    transform: [lower]
+    map: {direct: direct, bag: bag}
+    default: bag
+  acquired_at:
+    formats: ["%Y%m%d"]
+    plausible: ["2015-01-01", "today"]
+resolve:
+  precedence:
+    acquired_at: [header, path]
+  duplicates: keep_latest
+measurement_id: "{subject_id}_{sample_type}_{modality}"
+sources:
+  - id: ms
+    reader: mzml
+    reader_params: {tic_cutoff: 50}
+    include: "**/*.mzML"
+    exclude: ["**/excluded/**"]
+    ignore_case: true
+    constants: {modality: "ms_{polarity}"}
+    from_header: [acquired_at]
+    layouts:
+      - "**/{polarity}_{subject_id}{_rest:[^_/]*}[_{sample_type}]_{acquired_at:\\d{8}}[-{_sample}].mzML"

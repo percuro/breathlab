@@ -1,0 +1,6 @@
+# Standard analysis of a feature table: the features as given + analysis block.
+#   pipeline:
+#     use: template:standard_table
+#     steps:
+#       - {id: data, params: {contrast: <name>}}
+use: [template:table_features, template:analysis]

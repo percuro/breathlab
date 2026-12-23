@@ -1,0 +1,17 @@
+# MS preprocessing, default order (DESIGN §5.1): every computation is
+# its own step and can be removed, reordered or replaced.
+#   select runs -> window from TIC -> TIC-normalise each scan -> 0.1 Da bins
+#   -> mean over window / background -> subtract background -> prevalence filter
+# Alternative order (absolute background subtraction, normalisation last):
+#   template:ms_preprocessing_absolute.
+# Several modalities (pos/neg): set {id: select, params: {modality: ms_pos}}.
+steps:
+  - {id: measurements, step: ingest.measurements}
+  - {id: signals, step: ingest.signals}
+  - {id: select, step: ms.select}
+  - {id: windows, step: ms.windows}
+  - {id: scan_normalise, step: ms.scan_normalise}
+  - {id: bin, step: ms.bin}
+  - {id: aggregate, step: ms.aggregate}
+  - {id: background, step: ms.background}
+  - {id: prevalence, step: features.prevalence_filter}

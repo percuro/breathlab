@@ -1,0 +1,11 @@
+# eNose (PEN3) preprocessing, default: the raw response of every sensor at every
+# second (zero point left out). Restrict sensors / seconds a priori with e.g.
+#   - {id: select, step: features.select, after: curve,
+#      params: {include: {sensor: [W1C, W5S, W1W], t: {min: 1, max: 30}}}}
+# Replicates (A/B) stay separate rows; the CV groups them by subject. To average
+# them instead add:  - {id: replicates, step: features.aggregate, after: curve}
+# Summary features instead of the raw curve: template:enose_features.
+steps:
+  - {id: measurements, step: ingest.measurements}
+  - {id: signals, step: ingest.signals}
+  - {id: curve, step: enose.curve}

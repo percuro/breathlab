@@ -1,0 +1,7 @@
+# MS preprocessing with background subtraction on absolute intensities and the
+# normalisation at the end (compare with template:ms_preprocessing, where each scan
+# is TIC-normalised before the background is subtracted; DESIGN §5.1 point 2).
+use: template:ms_preprocessing
+steps:
+  - {id: scan_normalise, remove: true}
+  - {id: normalise, step: features.normalise, params: {method: total}, after: prevalence}

@@ -1,0 +1,17 @@
+{
+ "Another dataset (other site, device or period)": "Ein anderer Datensatz (anderer Standort, anderes Gerät oder anderer Zeitraum)",
+ "Check that groups and labels of the new data are described like in the development project.": "Prüfen Sie, ob Gruppen und Zuordnungen der neuen Daten wie im Entwicklungsprojekt beschrieben sind.",
+ "Choose the folder with the new measurement files.": "Wählen Sie den Ordner mit den neuen Messdateien.",
+ "Create validation project": "Validierungsprojekt anlegen",
+ "Fix the problems of the project first.": "Beheben Sie zuerst die Probleme des Projekts.",
+ "Folder with the new measurement files": "Ordner mit den neuen Messdateien",
+ "Save the project first.": "Speichern Sie zuerst das Projekt.",
+ "Set the folders of the new measurement files in 'Files' (the project has several sources or feature tables).": "Legen Sie die Ordner der neuen Messdateien unter „Dateien“ fest (das Projekt hat mehrere Quellen oder Merkmalstabellen).",
+ "The frozen model is applied unchanged; nothing is fitted again. A held-out part of the same data is not an external validation.": "Das eingefrorene Modell wird unverändert angewendet; nichts wird neu angepasst. Ein zurückgehaltener Teil derselben Daten ist keine externe Validierung.",
+ "The held-out part of the development data": "Der zurückgehaltene Teil der Entwicklungsdaten",
+ "Validate on": "Validieren auf",
+ "Validate this model": "Dieses Modell validieren",
+ "This model is stored as a pickle (an older package, or one frozen with format: pickle). Loading a pickle runs code: confirm only if you trust where the package comes from.": "Dieses Modell ist als Pickle gespeichert (ein älteres Paket oder eines, das mit format: pickle eingefroren wurde). Das Laden eines Pickles führt Code aus: Bestätigen Sie nur, wenn Sie der Herkunft des Pakets vertrauen.",
+ "I trust the source of this package": "Ich vertraue der Herkunft dieses Pakets",
+ "Confirm that you trust the package first.": "Bestätigen Sie zuerst, dass Sie dem Paket vertrauen."
+}

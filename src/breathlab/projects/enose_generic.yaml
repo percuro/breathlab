@@ -1,0 +1,14 @@
+# eNose study (Airsense PEN3 .nos files): the file names are read
+# automatically (check them on the Data page), then choose groups and run.
+sources:
+  - id: enose
+    root: DATA_FOLDER
+    reader: nos
+    include: ["**/*.nos"]
+    ignore_case: true
+    constants: {modality: enose}
+    from_header: [acquired_at, device_id, firmware]
+resolve:
+  precedence: {acquired_at: [header, path], device_id: [header, path]}
+pipeline:
+  use: template:standard_enose

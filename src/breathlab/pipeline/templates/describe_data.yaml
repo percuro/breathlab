@@ -1,0 +1,16 @@
+# Data overview without a model (dev log U9): eNose curves of every cohort of one
+# research question - data set per cohort, measurement dates, sensor curves, sensor
+# baselines, drift of the response, structure (PCA), data quality of the recordings and
+# replicate agreement - and the report. Descriptive only.
+#   pipeline: {use: template:describe_data}
+use: [template:enose_preprocessing]
+steps:
+  - {id: repeatability, step: qc.replicates}
+  - {id: cohorts, step: cohort.assign}
+  - {id: overview, step: describe.dataset}
+  - {id: overview_curves, step: describe.curves}
+  - {id: overview_sensors, step: describe.sensors}
+  - {id: overview_drift, step: describe.drift}
+  - {id: overview_structure, step: describe.structure}
+  - {id: overview_quality, step: describe.quality}
+  - {id: report, step: report.html}

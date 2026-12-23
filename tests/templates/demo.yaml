@@ -1,0 +1,15 @@
+# Demo pipeline on synthetic data (engine test; not an analysis method).
+# Use from a run config:   pipeline: {use: "template:demo"}
+steps:
+  - {id: data, step: demo.generate}
+  - {id: log, step: demo.log}
+  - {id: filter, step: demo.variance_filter, params: {keep: 10}}
+  - {id: means, step: demo.group_means}
+  - id: cv
+    step: demo.cv
+    params: {k: 5, repeats: 2}
+    steps:
+      - {id: scale, step: demo.standardise}
+      - {id: model, step: demo.logistic}
+  - {id: summary, step: demo.cv_summary}
+  - {id: report, step: demo.report}

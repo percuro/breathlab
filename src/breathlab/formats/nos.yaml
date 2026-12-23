@@ -1,0 +1,53 @@
+# Airsense PEN3 eNose export (.nos): INI-like text with sections; the [Data] section holds
+# one row per second with the sensor responses as G/G0 ratios. Structure from the former
+# coded reader (DESIGN §4.2), which it replaces since M11 part F (same result);
+# the DeviceInfo layout is an assumption not verified (device number = first run of digits, firmware = the rest).
+format: 1
+id: nos
+title: Airsense PEN3
+kind: channels
+match:
+  extensions: [.nos]
+  sections: [FileInfo, Data]
+layout:
+  section: '^\[(?P<name>[^\]]+)\]\s*$'
+  key_value_separator: "="
+  comment: ";"
+variant:
+  key: FileInfo.Version
+  label: file version
+  cases:
+    "2.3": {datetime_formats: ["%d.%m.%Y %H:%M:%S"]}
+    "2.1": {datetime_formats: ["%d/%m/%Y %I:%M:%S %p", "%d/%m/%Y %H:%M:%S"]}
+channels:
+  section: Channels
+  delimiter: "\t"
+  columns: [name, description, value]
+  unnamed: "_unnamed{n}"
+  rules:
+    - {names: [Dilution, ChamberFlow, DilutionFlow, Autosampler]}
+    - {description_startswith: ["(", "["]}
+  declared_count: FileInfo.Channels
+  value_header: "baseline_ohm_{name}"
+data:
+  section: Data
+  start_line: {prefix: ";"}
+  delimiter: "\t"
+  decimal: "."
+  columns:
+    - {from_channels: true}
+    - {index: -2, role: reference_flag, true_value: 1}
+    - {index: -1, role: time, unit: s}
+  warn_rest: true
+  reference: flag
+value:
+  quantity: ratio_to_baseline
+header:
+  device_id: {key: FileInfo.DeviceInfo, regex: '\d+', warn_if_missing: true}
+  firmware: {key: FileInfo.DeviceInfo, regex: '^(?:\D*\d+)?(.*)$', group: 1, strip: " ,;:/\t", warn_if_missing: true}
+  file_version: {key: FileInfo.Version}
+checks:
+  time_increasing: true
+  time_step: Measurement-Method.SampleInterval
+  first_row_is_reference: true
+  single_reference: true

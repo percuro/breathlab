@@ -1,0 +1,20 @@
+# GC-MS raw data (dev log M20): every step looks at one run only (no fitting over
+# samples, no labels). Values without a literature default must be set:
+#   pipeline:
+#     use: template:gcms_preprocessing
+#     steps:
+#       - {id: crop, params: {rt_min: <after the solvent delay>, mz_min: 35}}
+#       - {id: baseline, params: {lam: <1e2-1e9>, p: <0.001-0.1>}}
+#       - {id: grid, params: {start: <s>, end: <s>, width: <s>, mz_min: 35, mz_max: 250}}
+# Optional: gcms.align (external reference run, right after select),
+# gcms.retention_index (alkane table; then the grid can use axis: ri),
+# gcms.targeted instead of the grid (frozen position list),
+# features.internal_standard after the features.
+steps:
+  - {id: measurements, step: ingest.measurements}
+  - {id: signals, step: ingest.signals}
+  - {id: select, step: gcms.select}
+  - {id: crop, step: gcms.crop}
+  - {id: bin, step: gcms.bin, params: {mode: nominal}}
+  - {id: baseline, step: gcms.baseline}
+  - {id: grid, step: gcms.grid}

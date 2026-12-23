@@ -1,0 +1,17 @@
+{
+ "Add row": "Zeile hinzufügen",
+ "Browse": "Durchsuchen",
+ "Cancel": "Abbrechen",
+ "Choose a file": "Datei wählen",
+ "Choose a folder": "Ordner wählen",
+ "Go": "Los",
+ "Home": "Persönlicher Ordner",
+ "No matching files here": "Hier gibt es keine passenden Dateien",
+ "No subfolders here": "Hier gibt es keine Unterordner",
+ "Not found": "Nicht gefunden",
+ "Path": "Pfad",
+ "Remove row": "Zeile entfernen",
+ "Type or paste a path, or choose below": "Geben Sie einen Pfad ein, fügen Sie ihn ein oder wählen Sie unten",
+ "Use this folder": "Diesen Ordner verwenden",
+ "{n} matching files": "{n} passende Dateien"
+}

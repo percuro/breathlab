@@ -1,0 +1,27 @@
+# Analysis block shared by the standard templates (DESIGN §5.5, standard order):
+# data set -> characteristics, technical descriptors, PCA with outlier flags,
+# PERMANOVA with PERMDISP (descriptive) -> nested CV (RF, primary) -> fold metrics, AUC with CIs,
+# classification, calibration, permutation test, score drift -> importances,
+# univariate screen (descriptive) -> report. Set the contrast:
+#   - {id: data, params: {contrast: <name>}}
+steps:
+  - {id: cohorts, step: cohort.assign}
+  - {id: data, step: model.dataset}
+  - {id: characteristics, step: describe.groups}
+  - {id: descriptors, step: qc.descriptors}
+  - {id: pca, step: describe.pca}
+  - {id: permanova, step: describe.permanova}
+  - id: cv
+    step: model.nested_cv
+    params: {label: Random forest}
+    steps:
+      - {id: rf, step: model.rf}
+  - {id: folds, step: eval.folds}
+  - {id: auc, step: eval.auc}
+  - {id: classification, step: eval.classification}
+  - {id: calibration, step: eval.calibration}
+  - {id: permutation, step: eval.permutation}
+  - {id: drift, step: eval.score_drift}
+  - {id: importance, step: explain.importance}
+  - {id: univariate, step: explain.univariate}
+  - {id: report, step: report.html}

@@ -1,0 +1,7 @@
+# Standard MS analysis: preprocessing (default order) + analysis block.
+#   pipeline:
+#     use: template:standard_ms
+#     steps:
+#       - {id: select, params: {modality: ms_pos}}   # if pos and neg runs exist
+#       - {id: data, params: {contrast: <name>}}
+use: [template:ms_preprocessing, template:analysis]

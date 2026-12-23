@@ -1,0 +1,10 @@
+# Standard GC-IMS analysis: GC-IMS preprocessing (set its values, see
+# template:gcims_preprocessing) + analysis block.
+#   pipeline:
+#     use: template:standard_gcims
+#     steps:
+#       - {id: smooth, params: {window: <..>, order: <..>}}
+#       - {id: grid, params: {rt_start: <..>, rt_end: <..>, rt_width: <..>, dt_start: <..>,
+#                             dt_end: <..>, dt_width: <..>}}
+#       - {id: data, params: {contrast: <name>}}
+use: [template:gcims_preprocessing, template:analysis]

@@ -1,0 +1,13 @@
+# Strict MS profile (default for new MS projects since 2026-11-24, external method review
+# P0.3): no data-driven feature choice before the cross-validation. The global prevalence
+# filter of template:ms_preprocessing looked at all measurements, including those the
+# model is later tested on (no labels, but the test data shaped the feature list); here
+# the same filter is fitted on the training rows of every fold instead.
+#   pipeline: {use: [template:standard_ms, template:ms_strict]}
+# Descriptive steps (characteristics, PCA, PERMANOVA, univariate screen) then see all
+# bins. template:standard_ms alone keeps the global filter (legacy).
+steps:
+  - {id: prevalence, remove: true}
+  - id: cv
+    steps:
+      - {id: prevalence_in_fold, step: features.prevalence_in_fold, before: rf}
