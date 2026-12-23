@@ -41,9 +41,10 @@ from breathlab.ml.frozen import (
 )
 from breathlab.ml.steps import (
     AnalysisError,
-    AucParams,
+    DiscriminationParams,
     ModelNestedCV,
     default_characteristics,
+    interval_note,
     within_subject_varying,
 )
 from breathlab.pipeline.graph import compile_pipeline
@@ -76,6 +77,10 @@ from breathlab.stats import tests as st
 # 2026-11-30); riley2024 derive the size from the precision wanted instead, so this is a
 # note, never a stop.
 MIN_EVENTS = 100
+NO_SEPARATION = (
+    "the decision threshold was no better than chance on the inner out-of-fold scores (it "
+    "found no larger share of the cases than of the controls)"
+)
 
 DESIGN_TEXT = {
     "external": "External validation: the frozen model applied to another dataset "
@@ -183,6 +188,7 @@ class ModelFreeze(Step):
     }
     outputs = {"model": FrozenModel, "table": StatTable}
     Params = FreezeParams
+    version = "2"  # thresholds with tied scores; youden always finite (0.3.0)
     cacheable = False  # the package is written into the run folder
     evidence = (
         *ModelNestedCV.evidence,
@@ -294,6 +300,8 @@ class ModelFreeze(Step):
             result.settings.threshold,
             package_id,
         )
+        if not fitted.separates:
+            ctx.log.warning("frozen model %s: %s", result.label, NO_SEPARATION)
         frozen = [s["id"] for s in steps if "frozen" in s.get("params", {})]
         rows = [
             ("model", f"{result.label} ({'primary' if result.primary else 'comparison'})"),
@@ -325,6 +333,8 @@ class ModelFreeze(Step):
             "part of the run folder) holds the fitted pipeline and every state learnt from "
             "the development data; a validation run applies it without refitting anything."
         )
+        if not fitted.separates:
+            notes += f" Caution: {NO_SEPARATION}."
         table = Table(
             ctx.node_id,
             f"Frozen model: {result.label}, contrast {data.contrast}",
@@ -524,10 +534,14 @@ class EvalValidation(Step):
         "roc": Figure,
         "calibration": Figure,
     }
-    Params = AucParams
+    Params = DiscriminationParams
+    # 2: DeLong interval on the logit scale; no interval of an AUC of 1 or 0; the level
+    # also holds for the classification (0.3.0)
+    version = "2"
     evidence = (
         "vancalster2019",
         "delong1988",
+        "obuchowski2002",
         "wilson1927",
         "vergouwe2005",
         "collins2016",
@@ -536,7 +550,7 @@ class EvalValidation(Step):
     )
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
-        p: AucParams = self.params  # type: ignore[assignment]
+        p: DiscriminationParams = self.params  # type: ignore[assignment]
         pred: ValidationPredictions = inputs["predictions"]
         y, prob, groups = pred.y, pred.prob, pred.groups
         if len(np.unique(y)) < 2:
@@ -545,10 +559,12 @@ class EvalValidation(Step):
         independent = len(np.unique(groups)) == len(groups)
         boot = f"person bootstrap, {100 * p.level:.0f}% CI"
         auc, lo, hi, n_ok = ev.bootstrap_auc_ci(y, prob, groups, p.n_boot, seed, p.level)
-        rows = [_ci_row("AUC (c-statistic)", auc, (lo, hi, n_ok), boot, "1; 0.5 = chance")]
+        method = ev.NO_OVERLAP if ev.no_overlap(auc) else boot
+        rows = [_ci_row("AUC (c-statistic)", auc, (lo, hi, n_ok), method, "1; 0.5 = chance")]
         if independent:
-            d_auc, d_lo, d_hi = ev.delong_ci(y, prob, p.level)
-            rows.append(_ci_row("AUC (c-statistic)", d_auc, (d_lo, d_hi, 0), "DeLong", ""))
+            d_auc, d_lo, d_hi = ev.delong_ci(y, prob, p.level, p.interval)
+            method = ev.DELONG[p.interval]
+            rows.append(_ci_row("AUC (c-statistic)", d_auc, (d_lo, d_hi, 0), method, ""))
         share = float(np.mean(y))
         rows.append(
             _ci_row(
@@ -650,11 +666,12 @@ class EvalValidation(Step):
                 "The frozen model was loaded from a pickle package, trusted by the "
                 "validation config (trust_pickle). "
             )
+        notes = notes.strip() + interval_note(auc, p.interval)
         table = Table(
             ctx.node_id,
             pred.title("Validation"),
             pd.DataFrame(rows),
-            notes.strip(),
+            notes,
             self.citations,
             pred.facts(
                 "validation",
@@ -679,7 +696,7 @@ class EvalValidation(Step):
         classes = pd.DataFrame(
             {"y_true": y, "y_pred": (prob >= pred.threshold).astype(int), "group": groups}
         )
-        classes_table = ev.classification_with_ci(classes, seed=seed)
+        classes_table = ev.classification_with_ci(classes, seed=seed, level=p.level)
         classification = Table(
             ctx.node_id,
             pred.title("Validation: classification at the frozen threshold"),
@@ -691,6 +708,7 @@ class EvalValidation(Step):
             pred.facts(
                 "validation_classification",
                 threshold=pred.threshold,
+                level=p.level,
                 measures={
                     r["measure"]: {k: json_number(r[k]) for k in ("estimate", "ci_low", "ci_high")}
                     for r in classes_table.to_dict("records")

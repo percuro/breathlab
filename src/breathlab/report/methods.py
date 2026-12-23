@@ -337,8 +337,10 @@ def methods_text(
             f"confidence interval from a bootstrap over persons ({_param(auc, 'n_boot')} "
             "resamples)"
         )
-    if _first(pipeline, "eval.classification") is not None:
-        evaluation.append("sensitivity and specificity at the tuned threshold with 95 % CIs")
+    classes = _first(pipeline, "eval.classification")
+    if classes is not None:
+        level = round(100 * _param(classes, "level"))
+        evaluation.append(f"sensitivity and specificity at the tuned threshold with {level} % CIs")
     if _first(pipeline, "eval.calibration") is not None:
         evaluation.append("calibration intercept, slope and Brier score")
     perm = _first(pipeline, "eval.permutation")

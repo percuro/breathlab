@@ -133,26 +133,33 @@ def specificity_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 def pick_threshold(
     y_true: np.ndarray, y_prob: np.ndarray, method: str, min_sensitivity: float = 0.9
 ) -> float:
-    """Decision threshold from out-of-fold *training* probabilities (port, unchanged).
+    """Decision threshold from out-of-fold *training* probabilities; always one of them.
 
-    ``min_sensitivity``: highest threshold reaching the sensitivity (lowest FPR);
-    falls back to the best achievable sensitivity. ``youden``: max TPR - FPR.
-    ``f1``: max F1.
+    ``min_sensitivity``: among the thresholds that reach the sensitivity the one with the
+    fewest false alarms, of several the one that finds more cases. ``youden``: max
+    TPR - FPR. ``f1``: max F1.
     """
     if method == "youden":
-        fpr, tpr, thr = roc_curve(y_true, y_prob)
+        # without the first point of roc_curve: its threshold is infinite (nobody positive)
+        fpr, tpr, thr = (values[1:] for values in roc_curve(y_true, y_prob))
         return float(thr[np.argmax(tpr - fpr)])
     if method == "f1":
         prec, rec, thr = precision_recall_curve(y_true, y_prob)
         f1 = 2 * prec[:-1] * rec[:-1] / (prec[:-1] + rec[:-1] + 1e-12)
         return float(thr[np.argmax(f1)])
     if method == "min_sensitivity":
-        fpr, tpr, thr = roc_curve(y_true, y_prob)
-        valid = tpr >= min_sensitivity
-        if not valid.any():
-            return float(thr[np.argmax(tpr)])
-        return float(thr[np.flatnonzero(valid)[np.argmin(fpr[valid])]])
+        # every threshold: roc_curve otherwise leaves out points on a straight line, which
+        # tied scores make diagonal, and with them thresholds with fewer false alarms
+        fpr, tpr, thr = roc_curve(y_true, y_prob, drop_intermediate=False)
+        reached = np.flatnonzero(tpr >= min_sensitivity)  # the last point has 1
+        return float(thr[reached[np.lexsort((-tpr[reached], fpr[reached]))[0]]])
     raise ValueError("threshold must be min_sensitivity, youden or f1")
+
+
+def separates(y_true: np.ndarray, y_prob: np.ndarray, thr: float) -> bool:
+    """Does the threshold find a larger share of the cases than of the controls?"""
+    found = y_prob >= thr
+    return bool(found[y_true == 1].mean() - found[y_true == 0].mean() > 1e-12)  # rounding
 
 
 def threshold_metrics(y_true: np.ndarray, y_prob: np.ndarray, thr: float) -> dict[str, float]:
@@ -427,6 +434,7 @@ class FittedProcedure:
     best_params: dict[str, Any]
     threshold: float  # from inner out-of-fold scores of the training rows
     n_convergence_warnings: int
+    separates: bool = True  # False: no better than chance there at the threshold
 
 
 def fit_procedure(
@@ -480,7 +488,7 @@ def fit_procedure(
         units = None
     rows, prob = per_unit(np.arange(len(y)), inner_prob, units)
     thr = pick_threshold(y[rows], prob, settings.threshold, settings.min_sensitivity)
-    return FittedProcedure(best, best_params, thr, n_conv)
+    return FittedProcedure(best, best_params, thr, n_conv, separates(y[rows], prob, thr))
 
 
 def run_fold(
@@ -522,6 +530,7 @@ def run_fold(
         "y_true": y_te,
         "y_prob": y_prob,
         "threshold": thr,
+        "separates": fitted.separates,
         "best_params": fitted.best_params,
         "auc": roc_auc_score(y_te, y_prob) if two_classes else np.nan,
         "ap": average_precision_score(y_te, y_prob) if two_classes else np.nan,

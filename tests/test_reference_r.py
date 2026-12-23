@@ -36,8 +36,11 @@ def test_delong_variance_interval_and_paired_test_as_proc() -> None:
         auc, var = ev.delong_auc_variance(y, d[column].to_numpy())
         assert auc == pytest.approx(R["roc"][f"auc_{key}"], abs=EXACT)
         assert var == pytest.approx(R["roc"][f"var_{key}"], rel=EXACT)
-    _auc, low, high = ev.delong_ci(y, d["score_a"].to_numpy())
+    _auc, low, high = ev.delong_ci(y, d["score_a"].to_numpy(), interval="wald")
     assert [low, high] == pytest.approx(R["roc"]["ci_a"], rel=EXACT)
+    for column, key in (("score_a", "ci_a_logit"), ("score_b", "ci_b_logit")):
+        _auc, low, high = ev.delong_ci(y, d[column].to_numpy())
+        assert [low, high] == pytest.approx(R["roc"][key], rel=EXACT)
     test = ev.delong_paired_test(y, d["score_a"].to_numpy(), d["score_b"].to_numpy())
     assert test["p"] == pytest.approx(R["roc"]["paired_p"], rel=EXACT)
     # breathlab reports b - a, pROC a - b

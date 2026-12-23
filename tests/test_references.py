@@ -177,8 +177,12 @@ ASKED_VALUES = {
     "ms.windows.window_length",
 }
 # Own choices that are not asked: guards (a minimum below which a step does not compute)
-# and flags for review that remove nothing.
+# and flags for review that remove nothing; the form of the DeLong interval.
 OWN_NOT_ASKED = {
+    "describe.groups.interval",
+    "eval.auc.interval",
+    "eval.validation.interval",
+    "explain.univariate.interval",
     "describe.pca.outlier_components",
     "describe.structure.outlier_components",
     "eval.casemix.min_n",

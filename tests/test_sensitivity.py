@@ -84,6 +84,14 @@ def test_variant_problems_are_named_before_the_run(tmp_path: Path, write_config)
         load_config(write_config(gcms_config(tmp_path / "x", twice), "twice.yaml"))
 
 
+def test_an_auc_without_interval_is_said_in_words() -> None:
+    from breathlab.sensitivity import auc_text
+
+    assert auc_text({"auc": None}) == "-"
+    assert auc_text({"auc": 1.0, "ci_low": None, "ci_high": None}) == "1.000 (no interval)"
+    assert auc_text({"auc": 0.8, "ci_low": 0.7, "ci_high": 0.9}) == "0.800 (0.700 to 0.900)"
+
+
 def test_sensitivity_run_and_summary(tmp_path: Path, write_config) -> None:
     variants = """sensitivity:
   - name: grid_wide

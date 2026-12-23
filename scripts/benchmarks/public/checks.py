@@ -383,7 +383,7 @@ for _marker in ("s100b", "ndka", "wfns"):
 
         d, y = asah()
         score = d[marker].to_numpy(float)
-        auc, low, high = ev.delong_ci(y, score)
+        auc, low, high = ev.delong_ci(y, score, interval="wald")
         return {"auc": auc, "var": ev.delong_auc_variance(y, score)[1], "low": low, "high": high}
 
     check(
@@ -397,6 +397,25 @@ for _marker in ("s100b", "ndka", "wfns"):
         CLOSED,
         package("aSAH"),
     )(_asah_auc)
+
+    def _asah_logit(marker: str = _marker) -> dict[str, Any]:
+        from breathlab.ml import evaluate as ev
+
+        d, y = asah()
+        _auc, low, high = ev.delong_ci(y, d[marker].to_numpy(float))
+        return {"low": low, "high": high}
+
+    check(
+        f"asah_{_marker}_logit",
+        "Prediction models",
+        "DeLong interval of the AUC on the logit scale",
+        "ml.evaluate.delong_ci",
+        f"{ASAH}, {_marker}",
+        "computed",
+        "variance from R pROC (DeLong), transformed in R",
+        CLOSED,
+        package("aSAH"),
+    )(_asah_logit)
 
 
 @check(

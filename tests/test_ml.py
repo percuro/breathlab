@@ -19,6 +19,7 @@ from breathlab.ml.cv import (
     oof_scores,
     outer_splits,
     pick_threshold,
+    separates,
 )
 from breathlab.ml.steps import ModelRF, RFParams
 from breathlab.preprocess.steps import PrevalenceInFold, PrevalenceParams
@@ -103,6 +104,20 @@ def test_threshold_rules() -> None:
         pick_threshold(y, p, "nope")
 
 
+def test_threshold_with_tied_scores_and_without_discrimination() -> None:
+    # 3 cases on top, then two levels with one case and one control each: 0.6 reaches
+    # 80 % of the 5 cases with one false alarm, 0.5 needs two
+    y = np.array([1, 1, 1, 1, 0, 1, 0, 0, 0, 0])
+    p = np.array([0.9, 0.9, 0.9, 0.6, 0.6, 0.5, 0.5, 0.1, 0.1, 0.1])
+    assert pick_threshold(y, p, "min_sensitivity", 0.8) == 0.6
+    assert separates(y, p, 0.6)
+    # scores that point the wrong way: a finite threshold, and it is said
+    for method in ("youden", "min_sensitivity", "f1"):
+        threshold = pick_threshold(1 - y, p, method)
+        assert np.isfinite(threshold) and threshold in p
+    assert not separates(1 - y, p, pick_threshold(1 - y, p, "youden"))
+
+
 def test_importances_map_back_through_in_fold_filter() -> None:
     X, y, groups = make_data(n_features=6)
     X[:, 5] = 0.0  # never detected -> removed by the in-fold prevalence filter
@@ -119,12 +134,44 @@ def test_delong_matches_mann_whitney_auc_and_known_variance() -> None:
     rng = np.random.default_rng(0)
     y = np.array([0] * 50 + [1] * 50)
     score = np.concatenate([rng.normal(0, 1, 50), rng.normal(1, 1, 50)])
-    auc, lo, hi = ev.delong_ci(y, score)
+    auc, lo, hi = ev.delong_ci(y, score, interval="wald")
     assert auc == pytest.approx(roc_auc_score(y, score))
     # Hanley-McNeil approximation is close to DeLong for this design
     q1, q2 = auc / (2 - auc), 2 * auc**2 / (1 + auc)
     se_hm = np.sqrt((auc * (1 - auc) + 49 * (q1 - auc**2) + 49 * (q2 - auc**2)) / 2500)
     assert (hi - lo) / 2 == pytest.approx(1.96 * se_hm, rel=0.25)
+
+
+def test_delong_interval_on_the_logit_scale() -> None:
+    rng = np.random.default_rng(0)
+    y = np.array([0] * 20 + [1] * 20)
+    score = rng.normal(0, 1, 40) + 1.5 * y
+    auc, lo, hi = ev.delong_ci(y, score)
+    logit = np.log(np.array([auc, lo, hi]) / (1 - np.array([auc, lo, hi])))
+    assert logit[0] - logit[1] == pytest.approx(logit[2] - logit[0])  # symmetric there
+    assert 0 < lo < auc < hi < 1 and hi - auc < auc - lo
+    # the two groups exchanged: the mirrored interval
+    assert ev.delong_ci(1 - y, score) == pytest.approx((1 - auc, 1 - hi, 1 - lo))
+    with pytest.raises(ValueError, match="logit or wald"):
+        ev.delong_ci(y, score, interval="exact")
+
+
+def test_an_auc_of_one_or_zero_has_no_interval() -> None:
+    y = np.repeat([0, 1], 10)
+    groups = np.array([f"p{i}" for i in range(20)])
+    for score, value in ((np.arange(20.0), 1.0), (-np.arange(20.0), 0.0)):
+        for found in (
+            ev.delong_ci(y, score),
+            ev.bootstrap_auc_ci(y, score, groups, n_boot=20)[:3],
+        ):
+            assert found[0] == value and np.isnan(found[1:]).all()
+        assert ev.delong_ci(y, score, interval="wald") == (value, value, value)  # as pROC
+    same = ev.bootstrap_auc_difference(y, np.arange(20.0), np.arange(20.0) ** 2, groups, 20)
+    assert same[0] == 0 and np.isnan(same[1:3]).all()
+    # one of the two has an interval, so the difference has one
+    mixed = np.arange(20.0)
+    mixed[[9, 10]] = mixed[[10, 9]]
+    assert np.isfinite(ev.bootstrap_auc_difference(y, np.arange(20.0), mixed, groups, 20)).all()
 
 
 def test_bootstrap_resamples_subjects() -> None:
@@ -145,6 +192,18 @@ def test_wilson_and_classification_ci() -> None:
     out = ev.classification_with_ci(table).set_index("measure")
     assert out.loc["sensitivity", "estimate"] == 0.5 and out.loc["specificity", "estimate"] == 1.0
     assert out.loc["sensitivity", "ci_method"] == "Wilson"
+    # the level reaches every interval
+    assert out.loc["sensitivity", "ci_low"] == ev.wilson_ci(1, 2)[0]
+    wide = pd.DataFrame(
+        {"y_true": [1] * 20 + [0] * 20, "y_pred": ([1] * 15 + [0] * 5) + ([1] * 4 + [0] * 16)}
+    )
+    for groups in (range(40), np.repeat(np.arange(20), 2)):
+        low, high = (
+            ev.classification_with_ci(wide.assign(group=groups), 200, level=level)
+            for level in (0.8, 0.95)
+        )
+        width = [table["ci_high"] - table["ci_low"] for table in (low, high)]
+        assert (width[0] < width[1]).all()
     clustered = ev.classification_with_ci(table.assign(group=["a", "a", "b", "b"]), n_boot=200)
     proportions = clustered[~clustered["measure"].str.startswith("lr_")]
     assert set(proportions["ci_method"]) == {"subject bootstrap"}
@@ -372,7 +431,7 @@ def test_standard_enose_template_end_to_end(tmp_path: Path, write_config) -> Non
     assert (
         out.exit_code == 0
         and "pooled out-of-fold AUC" in out.output
-        and "subject bootstrap" in out.output
+        and "not estimable (the scores of the groups do not overlap)" in out.output  # AUC 1
     )
 
 

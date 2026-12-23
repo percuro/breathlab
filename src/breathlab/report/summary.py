@@ -48,6 +48,31 @@ NEGATIVE_UNEXPECTED = (
     "Negative control: breath should not separate {case} from {control}, but AUC {auc} "
     "({level} % CI {lo} to {hi}) excludes 0.5. Check for a device, batch or date effect."
 )
+# an AUC of 1 or 0 has no interval (Obuchowski & Lieber 2002; ml.evaluate.no_overlap)
+UNSEEN_COMPLETE = (
+    "In persons the model never saw, breath separated {case} from {control} completely: "
+    "AUC {auc}. Without any overlap of the scores no confidence interval can be given. "
+    "Check first whether a device, batch or date effect explains this."
+)
+UNSEEN_REVERSED = (
+    "In persons the model never saw, breath did not separate {case} from {control}: AUC "
+    "{auc}, every score lies on the wrong side. Without any overlap of the scores no "
+    "confidence interval can be given."
+)
+NEGATIVE_COMPLETE = (
+    "Negative control: breath should not separate {case} from {control}, but the scores do "
+    "not overlap (AUC {auc}; no confidence interval can be given). Check for a device, "
+    "batch or date effect."
+)
+UNSEEN_CLASSES_COMPLETE = (
+    "In persons the model never saw, breath told the classes {case} apart completely: "
+    "multi-class AUC {auc}. Without any overlap of the scores no confidence interval can be "
+    "given. Check first whether a device, batch or date effect explains this."
+)
+UNSEEN_NO_CI = (
+    "In persons the model never saw, the AUC for {case} against {control} is {auc}; its "
+    "confidence interval could not be computed."
+)
 PAIRS_PERSONS = (
     "A random person from {case} scores higher than a random person from {control} in "
     "about {pairs} of 100 pairs."
@@ -110,6 +135,9 @@ WARN_PLAN = (
     "a deviation from the pre-specified plan."
 )
 WARN_NO_CI = "The confidence interval of the AUC could not be computed (too few persons)."
+WARN_NO_OVERLAP = (
+    "The scores of the groups do not overlap: the uncertainty of the AUC cannot be estimated."
+)
 WARN_TOTAL_SIGNAL = (
     "The total signal (sum of all features) alone separates {case} from {control} "
     "(separation {value}): the model may learn the signal strength instead of a breath "
@@ -151,8 +179,13 @@ TEMPLATES = (
     UNSEEN_VALUE,
     UNSEEN_UNCLEAR,
     UNSEEN_BELOW,
+    UNSEEN_COMPLETE,
+    UNSEEN_REVERSED,
+    UNSEEN_CLASSES_COMPLETE,
+    UNSEEN_NO_CI,
     NEGATIVE_EXPECTED,
     NEGATIVE_UNEXPECTED,
+    NEGATIVE_COMPLETE,
     PAIRS_PERSONS,
     PAIRS_MEASUREMENTS,
     PAIRS_OCCASIONS,
@@ -170,6 +203,7 @@ TEMPLATES = (
     WARN_PLAN,
     WARN_FEW_QC,
     WARN_NO_CI,
+    WARN_NO_OVERLAP,
     WARN_TOTAL_SIGNAL,
     WARN_N_DETECTED,
     WARN_SCORE_DRIFT,
@@ -192,6 +226,16 @@ def _of100(value: float) -> str:
 
 def _finite(*values: Any) -> bool:
     return all(isinstance(v, int | float) and math.isfinite(v) for v in values)
+
+
+def _no_overlap(auc: dict[str, Any]) -> bool:
+    """No interval because the AUC is 1 or 0 (runs before 0.3.0 gave one of width zero)."""
+    value = auc["value"]
+    return (
+        _finite(value)
+        and not _finite(auc["ci_low"], auc["ci_high"])
+        and not 1e-9 < value < 1 - 1e-9
+    )
 
 
 def _side(refs: list[str]) -> str:
@@ -244,9 +288,17 @@ def headline(entry: dict[str, Any]) -> list[Sentence]:
         "hi": _num(hi) if _finite(hi) else "?",
     }
     excludes_chance = _finite(lo, hi) and (lo > 0.5 or hi < 0.5)
+    complete = _no_overlap(auc)
     if auc.get("multiclass"):
-        return [(UNSEEN_CLASSES, {**params, "case": ", ".join(auc.get("classes") or [])})]
-    if entry.get("role") == "negative_control":
+        template = UNSEEN_CLASSES_COMPLETE if complete else UNSEEN_CLASSES
+        return [(template, {**params, "case": ", ".join(auc.get("classes") or [])})]
+    if complete and entry.get("role") == "negative_control":
+        sentences = [(NEGATIVE_COMPLETE, params)]
+    elif complete:
+        sentences = [(UNSEEN_COMPLETE if value > 0.5 else UNSEEN_REVERSED, params)]
+    elif not _finite(lo, hi):
+        sentences = [(UNSEEN_NO_CI, params)]
+    elif entry.get("role") == "negative_control":
         sentences = [(NEGATIVE_UNEXPECTED if excludes_chance else NEGATIVE_EXPECTED, params)]
     elif _finite(lo) and lo > 0.5:
         sentences = [(UNSEEN_CLEAR, params)]
@@ -320,7 +372,7 @@ def evidence(
     warnings: list[Sentence] = []
     auc = entry.get("auc")
     if auc and not _finite(auc["ci_low"], auc["ci_high"]):
-        warnings.append((WARN_NO_CI, {}))
+        warnings.append((WARN_NO_OVERLAP if _no_overlap(auc) else WARN_NO_CI, {}))
     perm = entry.get("permutation")
     if perm and perm["mode"] != "full":
         warnings.append((WARN_FIXED_PERMUTATION, {}))

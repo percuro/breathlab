@@ -218,6 +218,23 @@ REFERENCES: dict[str, Reference] = {
     "sun2014": _v(
         "Sun X, Xu W. IEEE Signal Process Lett 2014;21:1389-93", "10.1109/lsp.2014.2337313"
     ),
+    "obuchowski2002": _v(
+        "Obuchowski NA, Lieber ML. Acad Radiol 2002;9:526-30",
+        "10.1016/s1076-6332(03)80329-x",
+        "abstract: for an AUC of 1 neither asymptotic nor resampling methods give a "
+        "standard error or a lower bound",
+    ),
+    "qin2008": _v(
+        "Qin G, Hotilovac L. Stat Methods Med Res 2008;17:207-21",
+        "10.1177/0962280207087173",
+        "abstract: compares intervals of the AUC, names no best one; full text not read",
+    ),
+    "kottas2014": _v(
+        "Kottas M, Kuss O, Zapf A. BMC Med Res Methodol 2014;14:26",
+        "10.1186/1471-2288-14-26",
+        "abstract: the plain Wald interval is poor in small samples, recommends a modified "
+        "one (not used here); full text not read",
+    ),
     "hand2001": _v("Hand DJ, Till RJ. Mach Learn 2001;45:171-86", "10.1023/a:1010920819831"),
     "wilson1927": _v("Wilson EB. J Am Stat Assoc 1927;22:209-12", "10.1080/01621459.1927.10502953"),
     "simel1991": _v(

@@ -73,7 +73,7 @@ Tuning grid: Choice of breathlab without a source: penalty 0.001 to 10 in 9 step
 
 Fit the final model on all development rows with the procedure the nested CV evaluated (tuning, refit, threshold) and save it as a package for validation on new data. Add it after the CV block:: - {id: freeze, step: model.freeze, after: cv}
 
-Scope: fitted once on all development rows (frozen model); uses the groups; outcomes: binary; version 1.
+Scope: fitted once on all development rows (frozen model); uses the groups; outcomes: binary; version 2.
 
 Parameters:
 
@@ -103,7 +103,7 @@ Sources:
 
 Repeated, subject-grouped nested CV of the nested steps (inner tuning and threshold on the training partition only).
 
-Scope: a cross-validation block (its child steps are fitted per fold); uses the groups; outcomes: binary, continuous, multiclass; version 3.
+Scope: a cross-validation block (its child steps are fitted per fold); uses the groups; outcomes: binary, continuous, multiclass; version 4.
 
 Parameters:
 

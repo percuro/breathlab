@@ -44,6 +44,18 @@ their results are computed again at the next run.
 - `gcms.align` and `ims.align`: the warp is fitted degree by degree. Fitted at once, the
   quadratic warp could end worse than the linear one. The log gives the correlation with the
   reference before and after.
+- Threshold rule `min_sensitivity` (`model.nested_cv`, `compare.models`, `model.freeze`,
+  `eval.internal_external`): with tied scores the threshold with the fewest false alarms is
+  found; it could be missed before. Without ties nothing changes. `youden` always gives a
+  finite threshold. A note says when the scores do not separate the groups at the threshold.
+- DeLong interval of the AUC and of Cliff's delta (`eval.auc`, `eval.validation`,
+  `explain.univariate`, `describe.groups`): computed on the logit scale. The plain interval is
+  too narrow in small groups or with an AUC near 1 (simulation in the validation report). The
+  old one: `interval: wald`.
+- An AUC of exactly 1 or 0 has no confidence interval any more: the DeLong and the bootstrap
+  interval had the width 0 there, which looks like certainty. The summary says so.
+- `eval.classification` has the parameter `level` for the intervals (95 % as before), and
+  `eval.validation` uses its `level` for sensitivity and specificity as well.
 
 ## 0.2.0
 

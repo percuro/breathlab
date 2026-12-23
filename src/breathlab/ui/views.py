@@ -34,7 +34,7 @@ from breathlab.ui.app import Ctx, shareable_file
 from breathlab.ui.figure_styles import figure_url, style_actions
 from breathlab.ui.health import health_view
 from breathlab.ui.run_admin import run_menu
-from breathlab.ui.sections import further_section, quality_section
+from breathlab.ui.sections import further_section, interval_text, quality_section
 from breathlab.ui.texts import T
 
 
@@ -1073,19 +1073,17 @@ def _key_numbers(entry: dict[str, Any], names: dict[str, str], how: dict[str, st
     """AUC with CI, sensitivity, specificity, calibration, Brier, permutation p - each
     with its "?" (missing measures are left out)."""
     auc = entry.get("auc")
-    measures = (entry.get("classification") or {}).get("measures") or {}
+    classification = entry.get("classification") or {}
+    measures = classification.get("measures") or {}
     calibration = entry.get("calibration") or {}
     perm = entry.get("permutation")
-
-    def ci(level: Any, lo: Any, hi: Any) -> str:
-        return tr("{level} % CI {lo} to {hi}", level=level, lo=_number(lo), hi=_number(hi))
 
     with ui.element("div").classes("bl-stats"):
         if auc:
             theme.stat(
                 _number(auc.get("value")),
                 tr("AUC"),
-                sub=ci(round(100 * auc.get("level", 0.95)), auc.get("ci_low"), auc.get("ci_high")),
+                sub=interval_text(auc.get("level"), auc.get("ci_low"), auc.get("ci_high")),
                 explanation=EXPLAIN["auc"],
                 sub_explanation=EXPLAIN["auc_ci"],
                 **how,
@@ -1095,8 +1093,9 @@ def _key_numbers(entry: dict[str, Any], names: dict[str, str], how: dict[str, st
                 theme.stat(
                     _number(m.get("estimate")),
                     names[key],
-                    # 95 % intervals: ml.evaluate.classification_with_ci
-                    sub=ci(95, m.get("ci_low"), m.get("ci_high")),
+                    sub=interval_text(
+                        classification.get("level"), m.get("ci_low"), m.get("ci_high")
+                    ),
                     explanation=EXPLAIN[key],
                     **how,
                 )

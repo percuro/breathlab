@@ -12,7 +12,14 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from breathlab.ml.cv import CVResult
-from breathlab.ml.evaluate import subject_bootstrap_ci, subject_resamples, wilson_ci
+from breathlab.ml.evaluate import (
+    NO_OVERLAP,
+    no_overlap,
+    percentile_interval,
+    subject_bootstrap_ci,
+    subject_resamples,
+    wilson_ci,
+)
 
 
 def hand_till(y: np.ndarray, prob: np.ndarray, n_classes: int) -> float:
@@ -43,9 +50,13 @@ def auc_table(result: CVResult, n_boot: int, seed: int, level: float) -> pd.Data
     frame, prob = oof_probabilities(result)
     y, groups = frame["y_true"].to_numpy(), frame["group"].to_numpy()
     pooled = hand_till(y, prob, k)
-    lo, hi, n_ok = subject_bootstrap_ci(
-        lambda idx: hand_till(y[idx], prob[idx], k), y, groups, n_boot, seed, level
-    )
+    method = NO_OVERLAP
+    lo = hi = np.nan
+    if not no_overlap(pooled):
+        lo, hi, n_ok = subject_bootstrap_ci(
+            lambda idx: hand_till(y[idx], prob[idx], k), y, groups, n_boot, seed, level
+        )
+        method = f"person bootstrap, {100 * level:.0f}% CI ({n_ok} resamples)"
     return pd.DataFrame(
         [
             {
@@ -61,7 +72,7 @@ def auc_table(result: CVResult, n_boot: int, seed: int, level: float) -> pd.Data
                 "value": pooled,
                 "ci_low": lo,
                 "ci_high": hi,
-                "method": f"person bootstrap, {100 * level:.0f}% CI ({n_ok} resamples)",
+                "method": method,
             },
         ]
     )
@@ -110,7 +121,7 @@ def classification_tables(
     rows = []
     for key, (num, den) in base.items():
         if clustered:
-            lo, hi = np.percentile(boot[key], [2.5, 97.5]) if boot[key] else (np.nan, np.nan)
+            lo, hi = percentile_interval(boot[key], level)
             method = "subject bootstrap"
         else:
             lo, hi = wilson_ci(num, den, level)
@@ -127,7 +138,7 @@ def classification_tables(
             }
         )
     balanced = float(np.mean([np.mean(pred[y == c] == c) for c in range(k) if (y == c).any()]))
-    lo, hi = np.percentile(balanced_boot, [2.5, 97.5]) if balanced_boot else (np.nan, np.nan)
+    lo, hi = percentile_interval(balanced_boot, level)
     rows.append(
         {
             "measure": "balanced accuracy",

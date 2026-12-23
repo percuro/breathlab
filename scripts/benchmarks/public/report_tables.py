@@ -107,7 +107,7 @@ EVIDENCE: dict[str, tuple[list[str], list[str]]] = {
     "model.freeze": (["gas_drift_later.predictions"], []),
     "model.apply": (["gas_drift_later.predictions"], []),
     "eval.auc": (
-        ["*.discrimination", "asah_s100b", "asah_ndka", "asah_wfns", "iris_hand_till"],
+        ["*.discrimination", "asah_[snw]*", "iris_hand_till"],
         ["DeLong interval of the AUC", "person bootstrap interval of the AUC"],
     ),
     "eval.classification": (["{sonar,wdbc,khan}.classification", "epir_ratios"], []),

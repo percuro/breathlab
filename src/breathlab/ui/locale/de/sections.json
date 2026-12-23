@@ -1,5 +1,4 @@
 {
- "95 % CI {lo} to {hi}": "95-%-KI {lo} bis {hi}",
  "Fewer QC samples than recommended: the QC numbers are uncertain.": "Weniger QC-Proben als empfohlen: Die QC-Kennzahlen sind unsicher.",
  "Fully confounded with the groups: {fields}": "Vollständig mit den Gruppen konfundiert: {fields}",
  "Further analyses": "Weitere Auswertungen",
@@ -40,5 +39,6 @@
  "{feature}: {candidate} (similarity {score})": "{feature}: {candidate} (Ähnlichkeit {score})",
  "{hits} of {n} features have a library candidate ({library} library spectra); putatively annotated (MSI level 2), not identified.": "{hits} von {n} Merkmalen haben einen Bibliothekskandidaten ({library} Bibliotheksspektren); vermutlich annotiert (MSI-Stufe 2), nicht identifiziert.",
  "Added after the results of run {run} were seen, not pre-specified (exploratory): {models}. The primary model is unchanged.": "Nach Sicht der Ergebnisse von Lauf {run} ergänzt, nicht vorab festgelegt (explorativ): {models}. Das primäre Modell ist unverändert.",
- "added later": "nachträglich ergänzt"
+ "added later": "nachträglich ergänzt",
+ "no interval": "kein Intervall"
 }

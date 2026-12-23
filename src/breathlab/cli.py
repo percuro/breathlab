@@ -1294,8 +1294,9 @@ def compare(run_a: RunArg, run_b: RunArg) -> None:
             if r is None or r["auc"] is None:
                 text = "-"
             else:
-                ci = " to ".join("?" if v is None else f"{v:.3f}" for v in r["ci"])
-                text = f"AUC {r['auc']:.3f} (CI {ci}), evidence: {r['evidence']}"
+                ci = "CI " + " to ".join("?" if v is None else f"{v:.3f}" for v in r["ci"])
+                ci = "no interval" if r["ci"] == [None, None] else ci
+                text = f"AUC {r['auc']:.3f} ({ci}), evidence: {r['evidence']}"
             typer.echo(f"  {row['contrast']} [{side.upper()}]: {text}")
 
 

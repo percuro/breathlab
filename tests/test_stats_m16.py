@@ -279,6 +279,9 @@ def test_hedges_g_cliffs_delta_interval_and_cramers_v() -> None:
     d_lo, d_hi = st.cliffs_delta_ci(a, b)
     _auc, auc_lo, auc_hi = delong_ci(np.r_[np.ones(20), np.zeros(25)], np.r_[a, b])
     assert np.isclose(d_lo, 2 * auc_lo - 1) and np.isclose(d_hi, 2 * auc_hi - 1)
+    wald = delong_ci(np.r_[np.ones(20), np.zeros(25)], np.r_[a, b], interval="wald")
+    assert np.allclose(st.cliffs_delta_ci(a, b, interval="wald"), 2 * np.array(wald[1:]) - 1)
+    assert np.isnan(st.cliffs_delta_ci(a + 100, b)).all()  # no overlap
     table = np.array([[10, 5], [3, 12]])
     phi = (10 * 12 - 5 * 3) / np.sqrt(15 * 15 * 13 * 17)
     assert np.isclose(st.cramers_v(table), abs(phi))

@@ -63,11 +63,16 @@ def chi2_valid(table: np.ndarray) -> bool:
     return bool(expected.min() >= 1 and (expected < 5).mean() <= 0.2)
 
 
-def compare_groups(frame: pd.DataFrame, y: pd.Series) -> pd.DataFrame:
+def _delta_text(a: np.ndarray, b: np.ndarray, interval: str) -> str:
+    low, high = cliffs_delta_ci(a, b, interval=interval)
+    return "not estimable" if np.isnan(low) else f"{low:.2f} to {high:.2f}"
+
+
+def compare_groups(frame: pd.DataFrame, y: pd.Series, interval: str = "logit") -> pd.DataFrame:
     """Case vs control per variable: numeric -> median [IQR], Mann-Whitney U, SMD and
     Cliff's delta (case vs control); categorical -> counts, Fisher exact (2x2) or
     chi-squared, SMD for binary. No normality pre-tests (they would choose the test from
-    the data)."""
+    the data). ``interval``: of Cliff's delta, see ``delong_ci``."""
     rows = []
     case, ctrl = y == 1, y == 0
     for column in frame.columns:
@@ -88,9 +93,7 @@ def compare_groups(frame: pd.DataFrame, y: pd.Series) -> pd.DataFrame:
                     "p": float(p),
                     "smd": smd_continuous(a.to_numpy(float), b.to_numpy(float)),
                     "cliffs_delta": cliffs_delta(u, len(a), len(b)),
-                    "delta_ci": "{:.2f} to {:.2f}".format(
-                        *cliffs_delta_ci(a.to_numpy(float), b.to_numpy(float))
-                    ),
+                    "delta_ci": _delta_text(a.to_numpy(float), b.to_numpy(float), interval),
                     "cramers_v": np.nan,
                     "missing": missing,
                 }
@@ -339,11 +342,13 @@ def univariate_screen(
     detection: bool = True,
     level: float = 0.95,
     equivalence: float | None = None,
+    interval: str = "logit",
 ) -> pd.DataFrame:
     """Per feature: Mann-Whitney U on values (normalised U = univariate AUC, Cliff's
-    delta = 2 * AUC - 1, with its DeLong interval; Hodges-Lehmann shift case minus
-    control with its rank interval), with ``equivalence`` (a bound in
-    delta units) the TOST decision from the (1 - 2 alpha) interval of delta, and, when
+    delta = 2 * AUC - 1, with its DeLong interval, see ``delong_ci`` for ``interval``;
+    Hodges-Lehmann shift case minus control with its rank interval), with
+    ``equivalence`` (a bound in delta units) the TOST decision from the (1 - 2 alpha)
+    interval of delta (never equivalent where the groups do not overlap), and, when
     ``detection``, Fisher exact on "detected" (> 0), each
     adjusted for multiple testing on its own (``correction``, see ``stats.common``; default
     Benjamini-Hochberg). ``q_*`` = adjusted
@@ -360,7 +365,7 @@ def univariate_screen(
             u, p_mwu = len(a) * len(b) / 2, 1.0
         else:
             u, p_mwu = stats.mannwhitneyu(a, b, alternative="two-sided", method="asymptotic")
-        delta_low, delta_high = cliffs_delta_ci(a, b, level)
+        delta_low, delta_high = cliffs_delta_ci(a, b, level, interval)
         shift, shift_low, shift_high = hodges_lehmann(a, b, level)
         row = {
             "feature": feature,
@@ -376,7 +381,7 @@ def univariate_screen(
             "p_mwu": float(p_mwu),
         }
         if equivalence is not None:
-            lo, hi = cliffs_delta_ci(a, b, 1 - 2 * alpha)
+            lo, hi = cliffs_delta_ci(a, b, 1 - 2 * alpha, interval)
             row["equivalent"] = bool(-equivalence < lo and hi < equivalence)
         if detection:
             det_a, det_b = int((a > 0).sum()), int((b > 0).sum())
@@ -548,15 +553,18 @@ def hodges_lehmann_paired(d: np.ndarray, level: float = 0.95) -> tuple[float, fl
     return shift, float(walsh[k]), float(walsh[len(walsh) - k - 1])
 
 
-def cliffs_delta_ci(a: np.ndarray, b: np.ndarray, level: float = 0.95) -> tuple[float, float]:
-    """Interval of Cliff's delta (a vs b) = 2 x the DeLong interval of the AUC - 1."""
+def cliffs_delta_ci(
+    a: np.ndarray, b: np.ndarray, level: float = 0.95, interval: str = "logit"
+) -> tuple[float, float]:
+    """Interval of Cliff's delta (a vs b) = 2 x the DeLong interval of the AUC - 1; NaN on
+    the logit scale where the groups do not overlap."""
     from breathlab.ml.evaluate import delong_ci
 
     y = np.r_[np.ones(len(a)), np.zeros(len(b))]
     score = np.r_[np.asarray(a, float), np.asarray(b, float)]
     if np.ptp(score) == 0:
         return 0.0, 0.0
-    _auc, lo, hi = delong_ci(y, score, level)
+    _auc, lo, hi = delong_ci(y, score, level, interval)
     return 2 * lo - 1, 2 * hi - 1
 
 

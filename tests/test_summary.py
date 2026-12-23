@@ -48,6 +48,26 @@ def test_headline_never_claims_more_than_the_interval(auc: dict, expected: str) 
     assert expected in out and "breath separated" not in out
 
 
+@pytest.mark.parametrize(
+    ("auc", "role", "expected"),
+    [
+        ({"value": 1.0}, "headline", "separated patients from controls completely"),
+        ({"value": 0.0}, "headline", "every score lies on the wrong side"),
+        ({"value": 1.0}, "negative_control", "but the scores do not overlap"),
+        ({"value": 0.8}, "headline", "interval could not be computed"),
+        ({"value": 1.0, "multiclass": True, "classes": ["a", "b"]}, "headline", "a, b apart comp"),
+    ],
+)
+def test_headline_without_an_interval(auc: dict, role: str, expected: str) -> None:
+    e = entry(ci_low=None, ci_high=None, **auc) | {"role": role}
+    out = text(s.headline(e))
+    assert expected in out
+    assert "includes 0.5" not in out and "?" not in out
+    warned = s.evidence(e, [])["warnings"]
+    overlap = 0 < auc["value"] < 1
+    assert warned == [(s.WARN_NO_CI if overlap else s.WARN_NO_OVERLAP, {})]
+
+
 def test_several_rows_per_person_speak_of_measurements() -> None:
     out = text(s.headline(entry(independent=False)))
     assert "A random measurement from patients" in out and "random person" not in out

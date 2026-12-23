@@ -62,7 +62,7 @@ from breathlab.references import Evidence, cite
 from breathlab.results import FigureRef, Table, json_number, result_facts, result_title
 from breathlab.stats import tests as st
 from breathlab.stats.common import CORRECTION_SOURCE
-from breathlab.stats.params import CORRECTION_NAMES, ScreenParams
+from breathlab.stats.params import CORRECTION_NAMES, AucIntervalParams, ScreenParams
 
 # the number of trees is not tuned: a large number that is computationally feasible
 TREES = backed(Evidence("probst2018", note="a large, computationally feasible number; not tuned"))
@@ -570,7 +570,8 @@ class ModelNestedCV(BlockStep):
     outcomes = frozenset({"binary", "multiclass", "continuous"})
     # 2: evaluation per measurement occasion (replicates averaged) by default
     # 3: the device is part of the occasion (dev log U9 B)
-    version = "3"
+    # 4: thresholds with tied scores; youden always finite (0.3.0)
+    version = "4"
     evidence = (
         "varma2006",
         "cawley2010",
@@ -660,7 +661,10 @@ class ModelNestedCV(BlockStep):
             classes=data.classes if data.outcome == "multiclass" else None,
             contrast=data.contrast,
             design=data.design,
-            warnings={"convergence": sum(f["n_convergence_warnings"] for f in folds)},
+            warnings={
+                "convergence": sum(f["n_convergence_warnings"] for f in folds),
+                "no_separation": sum(not f.get("separates", True) for f in folds),
+            },
             units=units,
         )
         if result.unit == "occasion":
@@ -691,6 +695,8 @@ class ModelNestedCV(BlockStep):
             )
         if result.warnings["convergence"]:
             ctx.log.warning("%d convergence warnings", result.warnings["convergence"])
+        if result.warnings["no_separation"]:
+            ctx.log.warning("%s", _no_separation(result))
         if ctx.workdir is not None:  # per row: private
             if result.regression:
                 rg.oof_predictions(result).to_csv(ctx.workdir / "oof_scores.csv", index=False)
@@ -705,6 +711,14 @@ class ModelNestedCV(BlockStep):
 
 
 # --- evaluation ------------------------------------------------------------------------
+def _no_separation(result: CVResult) -> str:
+    return (
+        f"In {result.warnings['no_separation']} of {result.n_folds} folds the chosen threshold "
+        "was no better than chance on the training partition: it found no larger share of the "
+        "cases than of the controls."
+    )
+
+
 @register_step("eval.folds")
 class EvalFolds(Step):
     """Metrics per outer fold: mean, SD, median, range (SD over partitions is not a CI)."""
@@ -743,6 +757,8 @@ class EvalFolds(Step):
             + ", chosen on inner out-of-fold predictions of the training partition (data-derived, "
             "not pre-specified). 'default' = threshold 0.5."
         )
+        if result.warnings.get("no_separation"):
+            notes += " " + _no_separation(result)
         return {
             "table": Table(ctx.node_id, result_title(result, "Fold metrics"), summary, notes),
             "params": Table(
@@ -762,6 +778,21 @@ class AucParams(StepParams):
     level: float = Field(0.95, gt=0.5, lt=1, description="Confidence level of the intervals")
 
 
+class DiscriminationParams(AucParams, AucIntervalParams):
+    pass
+
+
+def interval_note(auc: float, interval: str) -> str:
+    """What a reader must know when the scores of the groups do not overlap."""
+    if not ev.no_overlap(auc):
+        return ""
+    return (
+        " The scores of the two groups do not overlap: the data say nothing about the "
+        "uncertainty of the AUC, so no interval is given (Obuchowski & Lieber 2002)."
+        + (" The DeLong interval of width zero is not one." if interval == "wald" else "")
+    )
+
+
 @register_step("eval.auc")
 class EvalAuc(Step):
     """Pooled out-of-fold AUC with DeLong (independent rows) and subject-bootstrap CIs;
@@ -772,18 +803,21 @@ class EvalAuc(Step):
     inputs = {"cv": CVResultType}
     outputs = {"table": StatTable, "figure": Figure}
     outcomes = frozenset({"binary", "multiclass"})
-    Params = AucParams
-    version = "3"  # person-bootstrap interval for several classes (0.3.0)
+    Params = DiscriminationParams
+    # 3: person-bootstrap interval for several classes; DeLong interval on the logit
+    # scale; no interval of an AUC of 1 or 0 (0.3.0)
+    version = "3"
     evidence = (
         "delong1988",
         "sun2014",
         "bates2024",
         "saito2015",
         Evidence("parker2007", note="a pooled AUC below 0.5 without signal"),
+        Evidence("obuchowski2002", note="no interval of an AUC of 1"),
     )
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
-        p: AucParams = self.params  # type: ignore[assignment]
+        p: DiscriminationParams = self.params  # type: ignore[assignment]
         result: CVResult = inputs["cv"]
         if result.multiclass:
             return _multiclass_auc(result, p, ctx)
@@ -805,18 +839,20 @@ class EvalAuc(Step):
                 "value": point,
                 "ci_low": lo,
                 "ci_high": hi,
-                "method": f"subject bootstrap ({n_ok} resamples)",
+                "method": ev.NO_OVERLAP
+                if ev.no_overlap(point)
+                else f"subject bootstrap ({n_ok} resamples)",
             }
         )
         if independent:
-            auc, dlo, dhi = ev.delong_ci(y, score, p.level)
+            auc, dlo, dhi = ev.delong_ci(y, score, p.level, p.interval)
             rows.append(
                 {
                     "estimate": "pooled out-of-fold AUC",
                     "value": auc,
                     "ci_low": dlo,
                     "ci_high": dhi,
-                    "method": "DeLong",
+                    "method": ev.DELONG[p.interval],
                 }
             )
         fold_aucs = np.array([f["auc"] for f in result.folds], dtype=float)
@@ -849,6 +885,7 @@ class EvalAuc(Step):
         )
         if not independent:
             notes += " DeLong omitted: several rows per subject (not independent)."
+        notes += interval_note(point, p.interval)
         notes += (
             " Performance refers to new subjects (CV grouped by subject)."
             if result.settings.grouping == "subject"
@@ -865,13 +902,12 @@ class EvalAuc(Step):
             figure = FigureRef(
                 ctx.node_id, result_title(result, "ROC"), str(path), result_facts(result, "roc")
             )
-        ctx.log.info(
-            "pooled OOF AUC %.3f (%.0f%% CI %.3f-%.3f, subject bootstrap)",
-            point,
-            100 * p.level,
-            lo,
-            hi,
+        shown = (
+            "no interval: the scores of the groups do not overlap"
+            if ev.no_overlap(point)
+            else f"{100 * p.level:.0f}% CI {lo:.3f}-{hi:.3f}, subject bootstrap"
         )
+        ctx.log.info("pooled OOF AUC %.3f (%s)", point, shown)
         return {
             "table": Table(
                 ctx.node_id,
@@ -897,23 +933,33 @@ class EvalAuc(Step):
         }
 
 
+class ClassificationParams(StepParams):
+    basis: ClassVar[dict[str, Basis]] = {"level": LEVEL}
+    level: float = Field(0.95, gt=0.5, lt=1, description="Confidence level of the intervals")
+
+
 @register_step("eval.classification")
 class EvalClassification(Step):
-    """Sensitivity, specificity, PPV, NPV at the tuned thresholds, with 95% CIs."""
+    """Sensitivity, specificity, PPV, NPV at the tuned thresholds, with their intervals."""
 
     stage = Stage.EVALUATE
     scope = Scope.POST_HOC
     inputs = {"cv": CVResultType}
     outputs = {"table": StatTable, "confusion": StatTable}
     outcomes = frozenset({"binary", "multiclass"})
-    version = "2"  # + likelihood ratios (M16 part E)
+    Params = ClassificationParams
+    # 2: likelihood ratios (M16 part E); 3: the level can be set, the default is unchanged
+    version = "3"  # (0.3.0)
     evidence = ("wilson1927", "simel1991")
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
+        p: ClassificationParams = self.params  # type: ignore[assignment]
         result: CVResult = inputs["cv"]
         if result.multiclass:
-            return _multiclass_classification(result, ctx)
-        table = ev.classification_with_ci(ev.oof_classification(result), seed=ctx.seed % (2**31))
+            return _multiclass_classification(result, p.level, ctx)
+        table = ev.classification_with_ci(
+            ev.oof_classification(result), seed=ctx.seed % (2**31), level=p.level
+        )
         notes = (
             "Each outer fold classifies its test rows with its own inner-loop threshold; one "
             "prediction per row = majority over repeats. PPV/NPV depend on the case share of "
@@ -921,6 +967,7 @@ class EvalClassification(Step):
             "specificity), lr_negative = (1 - sensitivity) / specificity: how much a "
             "positive / negative result changes the odds of being a case (Simel et al. 1991); "
             "they do not depend on the case share."
+            f" Intervals at {100 * p.level:.0f}%."
         )
         return {
             "confusion": None,
@@ -940,6 +987,7 @@ class EvalClassification(Step):
                         for r in table.to_dict("records")
                     },
                     ci_method=str(table["ci_method"].iloc[0]) if len(table) else "",
+                    level=p.level,
                 ),
             ),
         }
@@ -1272,7 +1320,7 @@ class ExplainImportance(Step):
         return {"table": Table(ctx.node_id, title, table.head(p.show), notes, citations, facts)}
 
 
-class UnivariateParams(ScreenParams):
+class UnivariateParams(ScreenParams, AucIntervalParams):
     basis: ClassVar[dict[str, Basis]] = {"level": LEVEL}
     unit: str = Field(
         "subject",
@@ -1323,7 +1371,8 @@ class ExplainUnivariate(Step):
     Params = UnivariateParams
     # 3: detection test only where 'value > 0' is defined (MS bins); 4: intervals of the
     # effect sizes, optional Hedges' g / Welch and equivalence (M16 part B); 5: exact ranks
-    # of the Hodges-Lehmann interval in small groups (0.3.0)
+    # of the Hodges-Lehmann interval in small groups, interval of delta from the logit
+    # scale (0.3.0)
     version = "5"
     evidence = ("benjamini1995", "cliff1993")
 
@@ -1345,7 +1394,14 @@ class ExplainUnivariate(Step):
             X, y = st.per_subject(X, y, data.groups)
         detection = p.detection == "on" or (p.detection == "auto" and detection_defined(data.info))
         table = st.univariate_screen(
-            X, y, p.alpha, p.correction, detection, p.level, equivalence=p.equivalence
+            X,
+            y,
+            p.alpha,
+            p.correction,
+            detection,
+            p.level,
+            equivalence=p.equivalence,
+            interval=p.interval,
         )
         logged = False
         if p.parametric:
@@ -1384,8 +1440,13 @@ class ExplainUnivariate(Step):
             f"{found} Descriptive only - never used to select features for the model."
             f" q = p-value adjusted by {CORRECTION_NAMES[p.correction]}. Cliff's delta = "
             "2 x univariate AUC - 1 (> 0: higher in cases), delta_low / delta_high = 2 x the "
-            f"DeLong {100 * p.level:.0f}% interval of the AUC - 1 (somewhat too narrow below "
-            "about 20 persons per group); hl_shift = Hodges-Lehmann shift case minus control "
+            f"{ev.DELONG[p.interval]} {100 * p.level:.0f}% interval of the AUC - 1 "
+            + (
+                "(empty where the values of the groups do not overlap)"
+                if p.interval == "logit"
+                else "(too narrow in small groups and for a delta near 1 or -1)"
+            )
+            + "; hl_shift = Hodges-Lehmann shift case minus control "
             "(median of all pairwise differences) with its rank interval hl_low / hl_high "
             "(Bauer 1972)."
             + (
@@ -1442,7 +1503,7 @@ _TECHNICAL = {
 }
 
 
-class GroupParams(StepParams):
+class GroupParams(AucIntervalParams):
     variables: list[str] | None = Field(
         None,
         description="Variables to compare. Default: subject characteristics from label "
@@ -1493,8 +1554,9 @@ class DescribeGroups(Step):
     outputs = {"table": StatTable}
     Params = GroupParams
     # 3: paired contrasts: no per-person label from the first row; 4: interval of
-    # Cliff's delta, Cramér's V (M16 part B)
-    version = "4"
+    # Cliff's delta, Cramér's V (M16 part B); 5: that interval from the logit scale, a group
+    # without data is named (0.3.0)
+    version = "5"
     evidence = (
         "austin2009",
         "cliff1993",
@@ -1523,7 +1585,7 @@ class DescribeGroups(Step):
             table = st.compare_paired(data.rows[columns], data.y, data.groups)
         else:
             frame, y = st.per_subject(data.rows[columns], data.y, data.groups)
-            table = st.compare_groups(frame, y)
+            table = st.compare_groups(frame, y, p.interval)
         notes = (
             ""
             if columns
@@ -1546,8 +1608,9 @@ class DescribeGroups(Step):
                 f"One row per subject ({n_subjects}); p-values descriptive, unadjusted. "
                 "|SMD| > 0.1 is a common flag for imbalance. Cliff's delta (numeric "
                 "variables, next to the Mann-Whitney test) = P(case > control) - "
-                "P(case < control), from -1 to 1, delta_ci its 95% interval (2 x the DeLong "
-                "interval of the AUC - 1). cramers_v (categorical variables) from 0 to 1. "
+                "P(case < control), from -1 to 1, delta_ci its 95% interval (2 x the "
+                f"{ev.DELONG[p.interval]} interval of the AUC - 1). cramers_v (categorical "
+                "variables) from 0 to 1. "
                 "Chi-squared only where Cochran's rule holds (Cochran 1954)."
             )
             where = "within a subject"
@@ -1583,7 +1646,9 @@ def _paired_difference(
         "auc_difference": diff,
         "ci_low": lo,
         "ci_high": hi,
-        "ci_method": f"paired person bootstrap ({n_ok} resamples)",
+        "ci_method": f"paired person bootstrap ({n_ok} resamples)"
+        if n_ok
+        else "not estimable (both AUCs are 1 or 0)",
         "p_delong": np.nan,
     }
     if len(np.unique(groups)) == len(groups):
@@ -1682,7 +1747,9 @@ class CompareModels(Step):
     inputs = {"cv": Input(CVResultType, many=True)}
     outputs = {"table": StatTable, "net_benefit": StatTable}
     Params = CompareParams
-    version = "3"  # 2: AUC difference vs the primary model; 3: McNemar (M16 part E)
+    # 2: AUC difference vs the primary model; 3: McNemar (M16 part E); 4: no interval of
+    # the difference when both AUCs are 1 or 0 (0.3.0)
+    version = "4"
     evidence = (
         "delong1988",
         ModelNestedCV.evidence[0],
@@ -1789,6 +1856,7 @@ class CompareModels(Step):
                     "kind": "net_benefit_difference",
                     "rows": [
                         {k: json_number(v) if isinstance(v, float) else v for k, v in r.items()}
+                        | {"level": p.level}
                         for r in benefit_rows
                     ],
                 },
@@ -1817,6 +1885,7 @@ def _multiclass_auc(result: CVResult, p: AucParams, ctx: StepContext) -> dict[st
         f"{', '.join(result.classes or [])}): the AUC of every pair of classes, averaged "
         "over the pairs; 0.5 = chance. Pooled = out-of-fold class probabilities averaged "
         "over the repeats; folds whose test part lacks a class have no AUC."
+        + interval_note(float(table["value"].iloc[1]), "logit")
     )
     facts = result_facts(
         result,
@@ -1837,14 +1906,14 @@ def _multiclass_auc(result: CVResult, p: AucParams, ctx: StepContext) -> dict[st
     }
 
 
-def _multiclass_classification(result: CVResult, ctx: StepContext) -> dict[str, Any]:
-    confusion, table = mc.classification_tables(result, 2000, ctx.seed % (2**31))
+def _multiclass_classification(result: CVResult, level: float, ctx: StepContext) -> dict[str, Any]:
+    confusion, table = mc.classification_tables(result, 2000, ctx.seed % (2**31), level)
     notes = (
         "The out-of-fold class is the one with the highest probability (averaged over the "
         "repeats); there is no threshold. sensitivity <class> = share of that class "
         "classified correctly, precision <class> = share of those predicted as the class "
         "that are of it; balanced accuracy = mean sensitivity over the classes. Precision "
-        "depends on the class shares of this data set."
+        f"depends on the class shares of this data set. Intervals at {100 * level:.0f}%."
     )
     facts = result_facts(
         result,
@@ -1853,6 +1922,7 @@ def _multiclass_classification(result: CVResult, ctx: StepContext) -> dict[str, 
             r["measure"]: {k: json_number(r[k]) for k in ("estimate", "ci_low", "ci_high")}
             for r in table.to_dict("records")
         },
+        level=level,
     )
     return {
         "table": Table(

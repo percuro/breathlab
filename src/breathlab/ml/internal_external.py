@@ -26,6 +26,8 @@ from breathlab.pipeline.types import Dataset, Scope, Stage, StatTable
 from breathlab.results import Table
 
 IDENTIFIERS = ("subject_id", "measurement_id")
+AT_CHANCE = "threshold no better than chance in the other clusters"
+NO_INTERVAL = "the scores of the groups do not overlap: no interval of the AUC"
 
 
 class InternalExternalParams(StepParams):
@@ -101,6 +103,8 @@ def _cluster_row(
         row["slope"] = np.nan if recal["separated"] else recal["slope"]
         if recal["separated"]:
             row["note"] = "perfect separation: slope not estimable"
+    if ev.no_overlap(auc):
+        row["note"] = "; ".join(filter(None, [row.get("note"), NO_INTERVAL]))
     at = threshold_metrics(y, prob, threshold)
     row.update({"sensitivity": at["recall"], "specificity": at["specificity"]})
     return row
@@ -119,6 +123,8 @@ class EvalInternalExternal(Step):
     inputs = {"data": Dataset, "cv": CVResultType}
     outputs = {"table": StatTable}
     Params = InternalExternalParams
+    # 2: thresholds with tied scores, youden always finite; no interval of an AUC of 1 or 0
+    version = "2"  # (0.3.0)
     evidence = ("royston2004", "steyerberg2016", "vancalster2019")
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
@@ -168,18 +174,19 @@ class EvalInternalExternal(Step):
             unit_rows, unit_prob = per_unit(
                 idx, prob, units if result.settings.unit == "occasion" else None
             )
-            rows.append(
-                _cluster_row(
-                    name,
-                    y[unit_rows],
-                    unit_prob,
-                    groups[unit_rows],
-                    fitted.threshold,
-                    result.probabilistic,
-                    p,
-                    seed,
-                )
+            row = _cluster_row(
+                name,
+                y[unit_rows],
+                unit_prob,
+                groups[unit_rows],
+                fitted.threshold,
+                result.probabilistic,
+                p,
+                seed,
             )
+            if not fitted.separates:
+                row["note"] = "; ".join(filter(None, [row.get("note"), AT_CHANCE]))
+            rows.append(row)
         frame = pd.DataFrame(rows)
         aucs = frame["auc"].dropna() if "auc" in frame else pd.Series(dtype=float)
         facts: dict[str, Any] = {

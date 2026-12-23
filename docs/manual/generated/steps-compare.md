@@ -8,7 +8,7 @@ Comparisons between models.
 
 Side-by-side performance of several CV results and the AUC difference of each comparison model vs the primary model (sensitivity analysis only: the primary model is fixed in advance and never replaced by the best one).
 
-Scope: after the cross-validation, on its out-of-fold results; outcomes: binary; version 3.
+Scope: after the cross-validation, on its out-of-fold results; outcomes: binary; version 4.
 
 Parameters:
 

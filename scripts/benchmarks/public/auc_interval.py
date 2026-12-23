@@ -1,11 +1,12 @@
-"""How often does the 95 % DeLong interval of the AUC miss the true value?
+"""How often do the 95 % DeLong intervals of the AUC miss the true value?
 
     uv run python scripts/benchmarks/public/auc_interval.py
 
 Follows up the one simulation of ``simulate.py`` outside its limits: groups of 15 to 250
-persons, true AUC 0.7 to 0.9, normally distributed scores. For comparison the same
-variance on the logit scale (the interval is computed for log(AUC / (1 - AUC)) and
-transformed back). Writes ``results/auc_interval.csv`` (docs/VALIDATION_PUBLIC_DATA.md).
+persons, true AUC 0.7 to 0.9, normally distributed scores. ``delong``: AUC +- z x
+standard error (``interval: wald``); ``logit``: the same variance on the logit scale (the
+default since 0.3.0); no interval at an AUC of 1 counts as open to 1. Writes
+``results/auc_interval.csv`` (docs/VALIDATION_PUBLIC_DATA.md).
 """
 
 from __future__ import annotations
@@ -16,13 +17,12 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.special import logit
 from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checks
 
-from breathlab.ml.evaluate import delong_auc_variance, delong_ci
+from breathlab.ml.evaluate import delong_ci
 
 SIZES, AUCS = (15, 20, 40, 100, 250), (0.7, 0.8, 0.9)
 PARTS, REPETITIONS = 4, 5000  # 20 000 data sets per row
@@ -34,16 +34,14 @@ def one(job: tuple[int, float, int]) -> tuple[int, float, int, int]:
     rng = np.random.default_rng([20261224, n, round(auc * 100), part])
     cases = rng.normal(norm.ppf(auc) * np.sqrt(2), 1, (REPETITIONS, n))
     controls = rng.normal(0, 1, (REPETITIONS, n))
-    y, z = np.repeat([1, 0], n), norm.ppf(0.975)
+    y = np.repeat([1, 0], n)
     plain = scaled = 0
     for a, b in zip(cases, controls, strict=True):
         score = np.r_[a, b]
-        _, low, high = delong_ci(y, score)
+        _, low, high = delong_ci(y, score, interval="wald")
         plain += not low <= auc <= high
-        estimate, variance = delong_auc_variance(y, score)
-        if estimate < 1:  # perfect separation: no logit, the interval has to be open to 1
-            half = z * np.sqrt(variance) / (estimate * (1 - estimate))
-            scaled += not abs(logit(estimate) - logit(auc)) <= half
+        _, low, high = delong_ci(y, score)
+        scaled += auc < low or auc > high  # both false for the missing interval
     return n, auc, plain, scaled
 
 

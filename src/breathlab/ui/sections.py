@@ -21,8 +21,12 @@ def _num(value: Any, digits: int = 2) -> str:
     return f"{value:.{digits}f}"
 
 
-def _interval(low: Any, high: Any) -> str:
-    return tr("95 % CI {lo} to {hi}", lo=_num(low), hi=_num(high))
+def interval_text(level: Any, low: Any, high: Any) -> str:
+    """An interval on screen; ``level`` None (runs before 0.3.0): 0.95."""
+    if _num(low) == "?" and _num(high) == "?":
+        return tr("no interval")
+    percent = round(100 * (level or 0.95))
+    return tr("{level} % CI {lo} to {hi}", level=percent, lo=_num(low), hi=_num(high))
 
 
 SCREEN_LABELS = {
@@ -158,7 +162,9 @@ def further_section(further: dict[str, Any]) -> None:
                                 model=item.get("model"),
                                 reference=item.get("primary_model"),
                                 d=_num(item.get("auc_difference")),
-                                ci=_interval(item.get("ci_low"), item.get("ci_high")),
+                                ci=interval_text(
+                                    item.get("level"), item.get("ci_low"), item.get("ci_high")
+                                ),
                             )
                         else:
                             text = tr(
@@ -180,7 +186,9 @@ def further_section(further: dict[str, Any]) -> None:
                                 reference=row.get("primary_model"),
                                 t=_num(row.get("threshold")),
                                 d=_num(row.get("difference"), 3),
-                                ci=_interval(row.get("ci_low"), row.get("ci_high")),
+                                ci=interval_text(
+                                    row.get("level"), row.get("ci_low"), row.get("ci_high")
+                                ),
                             )
                         ).mark("net-benefit")
                         theme.explain_button(EXPLAIN["net_benefit"])
@@ -200,7 +208,9 @@ def further_section(further: dict[str, Any]) -> None:
                 theme.stat(
                     _num(selection.get("stability")),
                     tr("stability of the selected features"),
-                    sub=_interval(selection.get("stability_low"), selection.get("stability_high")),
+                    sub=interval_text(
+                        None, selection.get("stability_low"), selection.get("stability_high")
+                    ),
                     explanation=EXPLAIN["selection"],
                 )
             iecv = further.get("internal_external")

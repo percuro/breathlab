@@ -12,6 +12,7 @@ Scope: after the cross-validation, on its out-of-fold results; outcomes: binary,
 
 Parameters:
 
+- **`interval`** (`str`; default 'logit'; pattern `^(logit|wald)$`): Interval from the DeLong variance: logit = computed for log(AUC / (1 - AUC)) and transformed back, none for an AUC of 1 or 0; wald = AUC +- z x standard error, as in pROC, too narrow with small groups or an AUC near 1. Basis of the default: Choice of breathlab without a source: the logit interval kept its level in a simulation of small groups, the plain one missed the true AUC too often (validation with public data); see DeLong ER, DeLong DM, Clarke-Pearson DL. Biometrics 1988;44:837-45; Qin G, Hotilovac L. Stat Methods Med Res 2008;17:207-21; Kottas M, Kuss O, Zapf A. BMC Med Res Methodol 2014;14:26.
 - **`n_boot`** (`int`; default 2000; >= 100): Bootstrap resamples (persons drawn). Basis of the default: Choice of breathlab without a source: number of bootstrap resamples; to be confirmed by you.
 - **`level`** (`float`; default 0.95; > 0.5, < 1): Confidence level of the intervals. Basis of the default: Convention, free to change: 95 % intervals.
 
@@ -22,6 +23,7 @@ Sources:
 - Bates S, Hastie T, Tibshirani R. J Am Stat Assoc 2024;119:1434-45
 - Saito T, Rehmsmeier M. PLoS ONE 2015;10:e0118432
 - Parker BJ, Gunter S, Bedo J. BMC Bioinformatics 2007;8:326 [a pooled AUC below 0.5 without signal]
+- Obuchowski NA, Lieber ML. Acad Radiol 2002;9:526-30 [no interval of an AUC of 1]
 
 ## `eval.calibration`
 
@@ -51,9 +53,13 @@ Sources:
 
 ## `eval.classification`
 
-Sensitivity, specificity, PPV, NPV at the tuned thresholds, with 95% CIs.
+Sensitivity, specificity, PPV, NPV at the tuned thresholds, with their intervals.
 
-Scope: after the cross-validation, on its out-of-fold results; outcomes: binary, multiclass; version 2.
+Scope: after the cross-validation, on its out-of-fold results; outcomes: binary, multiclass; version 3.
+
+Parameters:
+
+- **`level`** (`float`; default 0.95; > 0.5, < 1): Confidence level of the intervals. Basis of the default: Convention, free to change: 95 % intervals.
 
 Sources:
 
@@ -89,7 +95,7 @@ Handles data only: it makes no claim about a method.
 
 Internal-external cross-validation: every value of a field (site, device, period) is left out in turn; the CV's procedure is fitted on the others and evaluated on the left-out one.
 
-Scope: after the cross-validation, on its out-of-fold results; uses the groups; outcomes: binary; version 1.
+Scope: after the cross-validation, on its out-of-fold results; uses the groups; outcomes: binary; version 2.
 
 Parameters:
 
@@ -154,10 +160,11 @@ Sources:
 
 Performance of a frozen model on new data: discrimination, calibration (mean, slope), classification at the frozen threshold, recalibration next to the frozen result, and the development vs validation counts.
 
-Scope: after the cross-validation, on its out-of-fold results; outcomes: binary; version 1.
+Scope: after the cross-validation, on its out-of-fold results; outcomes: binary; version 2.
 
 Parameters:
 
+- **`interval`** (`str`; default 'logit'; pattern `^(logit|wald)$`): Interval from the DeLong variance: logit = computed for log(AUC / (1 - AUC)) and transformed back, none for an AUC of 1 or 0; wald = AUC +- z x standard error, as in pROC, too narrow with small groups or an AUC near 1. Basis of the default: Choice of breathlab without a source: the logit interval kept its level in a simulation of small groups, the plain one missed the true AUC too often (validation with public data); see DeLong ER, DeLong DM, Clarke-Pearson DL. Biometrics 1988;44:837-45; Qin G, Hotilovac L. Stat Methods Med Res 2008;17:207-21; Kottas M, Kuss O, Zapf A. BMC Med Res Methodol 2014;14:26.
 - **`n_boot`** (`int`; default 2000; >= 100): Bootstrap resamples (persons drawn). Basis of the default: Choice of breathlab without a source: number of bootstrap resamples; to be confirmed by you.
 - **`level`** (`float`; default 0.95; > 0.5, < 1): Confidence level of the intervals. Basis of the default: Convention, free to change: 95 % intervals.
 
@@ -165,6 +172,7 @@ Sources:
 
 - Van Calster B et al. BMC Med 2019;17:230
 - DeLong ER, DeLong DM, Clarke-Pearson DL. Biometrics 1988;44:837-45
+- Obuchowski NA, Lieber ML. Acad Radiol 2002;9:526-30
 - Wilson EB. J Am Stat Assoc 1927;22:209-12
 - Vergouwe Y, Steyerberg EW, Eijkemans MJC, Habbema JDF. J Clin Epidemiol 2005;58:475-83
 - Collins GS, Ogundimu EO, Altman DG. Stat Med 2016;35:214-26

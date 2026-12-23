@@ -71,10 +71,11 @@ Sources:
 
 Case vs control characteristics per subject (median [IQR] / counts, tests, SMD, Cliff's delta).
 
-Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; version 4.
+Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; version 5.
 
 Parameters:
 
+- **`interval`** (`str`; default 'logit'; pattern `^(logit|wald)$`): Interval from the DeLong variance: logit = computed for log(AUC / (1 - AUC)) and transformed back, none for an AUC of 1 or 0; wald = AUC +- z x standard error, as in pROC, too narrow with small groups or an AUC near 1. Basis of the default: Choice of breathlab without a source: the logit interval kept its level in a simulation of small groups, the plain one missed the true AUC too often (validation with public data); see DeLong ER, DeLong DM, Clarke-Pearson DL. Biometrics 1988;44:837-45; Qin G, Hotilovac L. Stat Methods Med Res 2008;17:207-21; Kottas M, Kuss O, Zapf A. BMC Med Res Methodol 2014;14:26.
 - **`variables`** (`list[str] | None`; default None): Variables to compare. Default: subject characteristics from label tables / manual entries; fields read from file names, headers or constants are technical and only compared when listed here
 
 Sources:

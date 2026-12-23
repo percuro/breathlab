@@ -12,10 +12,10 @@ from breathlab.features import FeatureSet
 from breathlab.ml import evaluate as ev
 from breathlab.ml.cv import CVResult, CVSettings
 from breathlab.ml.steps import (
-    AucParams,
     CompareModels,
     CompareParams,
     DecisionCurveParams,
+    DiscriminationParams,
     EvalAuc,
     EvalDecisionCurve,
 )
@@ -121,7 +121,8 @@ def _scores(n: int = 60, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
 def test_average_precision_row_and_facts() -> None:
     y = np.array([0, 0, 0, 1, 1])
     out = run_step(
-        EvalAuc(AucParams(n_boot=100)), {"cv": cv_result(np.array([0.1, 0.2, 0.3, 0.8, 0.9]), y)}
+        EvalAuc(DiscriminationParams(n_boot=100)),
+        {"cv": cv_result(np.array([0.1, 0.2, 0.3, 0.8, 0.9]), y)},
     )
     table = out["table"]
     ap = table.frame[table.frame["estimate"].str.contains("average precision")]

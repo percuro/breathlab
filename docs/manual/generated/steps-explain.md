@@ -134,6 +134,7 @@ Scope: descriptive (may use the groups; never feeds a model); uses the groups; o
 
 Parameters:
 
+- **`interval`** (`str`; default 'logit'; pattern `^(logit|wald)$`): Interval from the DeLong variance: logit = computed for log(AUC / (1 - AUC)) and transformed back, none for an AUC of 1 or 0; wald = AUC +- z x standard error, as in pROC, too narrow with small groups or an AUC near 1. Basis of the default: Choice of breathlab without a source: the logit interval kept its level in a simulation of small groups, the plain one missed the true AUC too often (validation with public data); see DeLong ER, DeLong DM, Clarke-Pearson DL. Biometrics 1988;44:837-45; Qin G, Hotilovac L. Stat Methods Med Res 2008;17:207-21; Kottas M, Kuss O, Zapf A. BMC Med Res Methodol 2014;14:26.
 - **`alpha`** (`float`; default 0.05; > 0, < 1): Level for the adjusted p-values: false discovery rate (bh, by) or family-wise error rate (holm, bonferroni). Basis of the default: Convention, free to change: 5 % level.
 - **`correction`** (`str`; default 'bh'; pattern `^(bh|by|holm|bonferroni)$`): Multiple testing over the features: bh = Benjamini-Hochberg FDR; by = Benjamini-Yekutieli FDR under any dependence; holm / bonferroni = family-wise error rate
 - **`show`** (`int`; default 30; >= 1): Features listed in the report. Basis of the default: Display only.

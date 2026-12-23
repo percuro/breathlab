@@ -549,9 +549,13 @@ Every reader declares one kind; a reader without a known kind cannot be register
 - Threshold rule `min_sensitivity` (≥ 90 % sensitivity, lowest FPR) chosen on
   inner OOF predictions of the training partition, evaluated on the outer fold;
   Youden and F1 available. Report as data-derived, not pre-specified (STARD).
+  All observed scores are candidates (`drop_intermediate=False`; otherwise tied scores
+  hide thresholds with fewer false alarms); of equal ones the more sensitive (0.3.0).
+  The threshold is always finite; folds whose training scores do not separate the
+  groups at it are counted and named.
 - Metrics: AUC, AP, sens/spec/PPV/NPV/F1/accuracy at default and tuned threshold;
   fold mean/SD/median/min/max (SD ≠ CI); OOF AUC with subject-level bootstrap
-  (2000) and DeLong CI; **calibration** (slope, intercept, curve; TRIPOD+AI) and
+  (2000) and DeLong CI (logit scale, item 5 below); **calibration** (slope, intercept, curve; TRIPOD+AI) and
   optional decision-curve analysis.
 - Permutation test: 1000 permutations, `p=(C+1)/(n+1)`; option to re-run the full
   pipeline incl. tuning (more expensive, cleaner) vs fixed configuration (current);
@@ -590,7 +594,15 @@ Statistical review (2026-11-19):
    elastic net only from scikit-learn 1.8 on; pinned `scikit-learn>=1.8`.
 4. *PLS-DA* outputs a score, not a probability: calibration is not reported.
 5. CIs: pooled OOF AUC with subject bootstrap (and DeLong when rows are
-   independent); sensitivity etc. with Wilson CIs or subject bootstrap for
+   independent). **DeLong interval on the logit scale by default since 0.3.0**
+   (`interval: logit | wald`; user, 2026-12-23): in the own simulation the plain
+   interval missed a true AUC of 0.9 in 13.6 % (15 per group) to 5.9 % (100 per group)
+   of the data sets instead of 5 %, the logit interval in 3.8-5.1 % throughout
+   (`scripts/benchmarks/public/auc_interval.py`). The same choice for Cliff's delta
+   (`describe.groups`, `explain.univariate`). At an AUC of exactly 1 or 0 neither the
+   DeLong variance nor the bootstrap says anything about the uncertainty (both give
+   width 0): no interval (Obuchowski & Lieber 2002, abstract only; to be confirmed);
+   `wald` keeps the zero width there, as pROC. Sensitivity etc. with Wilson CIs or subject bootstrap for
    clustered rows; all CIs treat fitted models as fixed (too narrow; Bates et al.
    2023). Fold SD is labelled as not a CI.
 6. Descriptive steps (`describe.groups`, `explain.univariate`) work on one row per

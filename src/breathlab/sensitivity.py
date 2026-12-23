@@ -206,6 +206,15 @@ def _fmt(value: Any, digits: int = 3) -> str:
     return "-" if value is None else f"{value:.{digits}f}"
 
 
+def auc_text(row: dict[str, Any], none: str = "no interval", to: str = "to") -> str:
+    """AUC and interval of a summary row; ``none``: words for an AUC without interval."""
+    if row.get("auc") is None:
+        return "-"
+    low, high = row.get("ci_low"), row.get("ci_high")
+    ci = none if low is None and high is None else f"{_fmt(low)} {to} {_fmt(high)}"
+    return f"{_fmt(row['auc'])} ({ci})"
+
+
 def as_markdown(summary: dict[str, Any]) -> str:
     lines = [
         "# Sensitivity analyses",
@@ -217,10 +226,9 @@ def as_markdown(summary: dict[str, Any]) -> str:
         "|---|---|---|---|---|---|---|",
     ]
     for r in summary["rows"]:
-        ci = f"{_fmt(r['auc'])} ({_fmt(r['ci_low'])} to {_fmt(r['ci_high'])})"
         changed = ", ".join(r["changed"][:6]) + (" ..." if len(r["changed"]) > 6 else "")
         lines.append(
-            f"| {r['variant']} | {r['contrast']} | {ci} | {_fmt(r['p'])} | "
+            f"| {r['variant']} | {r['contrast']} | {auc_text(r)} | {_fmt(r['p'])} | "
             f"{r['features'] if r['features'] is not None else '-'} | "
             f"{_fmt(r['top_overlap'], 2)} | {changed or '-'} |"
         )

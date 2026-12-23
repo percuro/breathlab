@@ -381,7 +381,7 @@ def summary_table(summary: dict[str, Any]) -> None:
                 "variant": tr("primary") if r["variant"] == "primary" else r["variant"],
                 "reason": r.get("description") or "",
                 "contrast": r.get("contrast") or "",
-                "auc": f"{_fmt(r.get('auc'))} ({_fmt(r.get('ci_low'))} - {_fmt(r.get('ci_high'))})",
+                "auc": sensitivity.auc_text(r, tr("no interval"), tr("to")),
                 "p": _fmt(r.get("p")),
                 "features": "-" if r.get("features") is None else str(r["features"]),
                 "overlap": _fmt(r.get("top_overlap"), 2),

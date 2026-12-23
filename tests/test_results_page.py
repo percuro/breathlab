@@ -12,6 +12,7 @@ from breathlab.planning.project import ProjectState
 from breathlab.qc.health import WARN_DEVICE
 from breathlab.report.summary import build_summary
 from breathlab.ui.app import Ctx, create_root, shareable_file
+from breathlab.ui.sections import interval_text
 
 # smallest valid PNG (1x1 transparent)
 PNG = bytes.fromhex(
@@ -260,3 +261,9 @@ async def test_results_show_quality_and_further_analyses() -> None:
         await user.should_see("3 of 40")
         await user.should_see("stability of the selected features")
         await user.should_see("Fully confounded with the groups: device_id")
+
+
+def test_interval_text_names_the_level_and_a_missing_interval() -> None:
+    assert interval_text(0.9, 0.7, 0.9) == "90 % CI 0.70 to 0.90"
+    assert interval_text(None, 0.7, None) == "95 % CI 0.70 to ?"  # a run before 0.3.0
+    assert interval_text(0.95, None, float("nan")) == "no interval"

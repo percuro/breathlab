@@ -108,11 +108,41 @@ def delong_auc_variance(y: np.ndarray, score: np.ndarray) -> tuple[float, float]
     return auc, float(var)
 
 
-def delong_ci(y: np.ndarray, score: np.ndarray, level: float = 0.95) -> tuple[float, float, float]:
+def no_overlap(auc: float) -> bool:
+    """AUC of 1 or 0: every score of one group lies above every score of the other. The
+    data then say nothing about the width of an interval: neither the variance nor a
+    resample can give anything but the same AUC (Obuchowski & Lieber 2002)."""
+    return not 1e-12 < auc < 1 - 1e-12  # rounding
+
+
+# how the tables name the interval
+DELONG = {"logit": "DeLong, logit scale", "wald": "DeLong"}
+NO_OVERLAP = "not estimable (the scores of the groups do not overlap)"
+
+
+def delong_ci(
+    y: np.ndarray, score: np.ndarray, level: float = 0.95, interval: str = "logit"
+) -> tuple[float, float, float]:
+    """AUC with its interval from the DeLong variance.
+
+    ``logit``: symmetric for log(AUC / (1 - AUC)) and transformed back, so it stays
+    between 0 and 1; NaN for an AUC of 1 or 0. ``wald``: AUC +- z x SE, cut at 0 and 1, as
+    pROC computes it; of width 0 for an AUC of 1 or 0."""
     auc, var = delong_auc_variance(y, score)
-    z = stats.norm.ppf(0.5 + level / 2)
-    half = z * math.sqrt(max(var, 0.0))
-    return auc, max(0.0, auc - half), min(1.0, auc + half)
+    half = stats.norm.ppf(0.5 + level / 2) * math.sqrt(max(var, 0.0))
+    if interval == "wald":
+        return auc, max(0.0, auc - half), min(1.0, auc + half)
+    if interval != "logit":
+        raise ValueError("interval must be logit or wald")
+    if no_overlap(auc):
+        return auc, np.nan, np.nan
+    # NEW: default since 0.3.0. In simulations the plain interval missed the true AUC in
+    # up to 14 % of the data sets instead of 5 % (groups of 15 to 100 persons), this one in
+    # 4 to 5 % (scripts/benchmarks/public/auc_interval.py). Variance of the logit by the
+    # delta method; qin2008 and kottas2014 compare such intervals (abstracts only)
+    centre, half = math.log(auc / (1 - auc)), half / (auc * (1 - auc))
+    low, high = (1 / (1 + math.exp(-(centre + side * half))) for side in (-1, 1))
+    return auc, low, high
 
 
 def delong_paired_test(
@@ -201,8 +231,11 @@ def bootstrap_auc_ci(
     seed: int = 42,
     level: float = 0.95,
 ) -> tuple[float, float, float, int]:
-    """Percentile CI resampling *subjects* (all rows of a drawn subject enter)."""
+    """Percentile CI resampling *subjects* (all rows of a drawn subject enter); none for an
+    AUC of 1 or 0, which every resample repeats (``no_overlap``)."""
     point = float(roc_auc_score(y, score))
+    if no_overlap(point):
+        return point, np.nan, np.nan, 0
     lo, hi, n_ok = subject_bootstrap_ci(
         lambda idx: roc_auc_score(y[idx], score[idx]), y, groups, n_boot, seed, level
     )
@@ -219,12 +252,15 @@ def bootstrap_auc_difference(
     level: float = 0.95,
 ) -> tuple[float, float, float, int]:
     """AUC(b) - AUC(a) of two scores on the same rows with a paired percentile CI: each
-    resample draws subjects once and evaluates both scores on the same rows."""
+    resample draws subjects once and evaluates both scores on the same rows. No interval
+    when both AUCs are 1 or 0 (``no_overlap``)."""
 
     def diff(idx: np.ndarray) -> float:
         return float(roc_auc_score(y[idx], score_b[idx]) - roc_auc_score(y[idx], score_a[idx]))
 
     point = diff(np.arange(len(y)))
+    if no_overlap(roc_auc_score(y, score_a)) and no_overlap(roc_auc_score(y, score_b)):
+        return point, np.nan, np.nan, 0
     lo, hi, n_ok = subject_bootstrap_ci(diff, y, groups, n_boot, seed, level)
     return point, lo, hi, n_ok
 
@@ -258,8 +294,18 @@ def oof_classification(result: CVResult) -> pd.DataFrame:
     )[count > 0].reset_index(drop=True)  # one row per evaluation unit
 
 
-def classification_with_ci(table: pd.DataFrame, n_boot: int = 2000, seed: int = 42) -> pd.DataFrame:
-    """Sensitivity, specificity, PPV, NPV with 95% CIs: Wilson when every subject has
+def percentile_interval(values: list[float], level: float) -> tuple[float, float]:
+    """Percentile interval of resampled values; NaN without any."""
+    if not values:
+        return np.nan, np.nan
+    low, high = np.percentile(values, [100 * (0.5 - level / 2), 100 * (0.5 + level / 2)])
+    return float(low), float(high)
+
+
+def classification_with_ci(
+    table: pd.DataFrame, n_boot: int = 2000, seed: int = 42, level: float = 0.95
+) -> pd.DataFrame:
+    """Sensitivity, specificity, PPV, NPV with intervals: Wilson when every subject has
     one row, subject bootstrap otherwise (rows of a subject are not independent)."""
     y, pred, groups = (table[c].to_numpy() for c in ("y_true", "y_pred", "group"))
 
@@ -292,10 +338,10 @@ def classification_with_ci(table: pd.DataFrame, n_boot: int = 2000, seed: int = 
     rows = []
     for key, (num, den) in base.items():
         if clustered:
-            lo, hi = np.percentile(boot[key], [2.5, 97.5]) if boot[key] else (np.nan, np.nan)
+            lo, hi = percentile_interval(boot[key], level)
             method = "subject bootstrap"
         else:
-            lo, hi = wilson_ci(num, den)
+            lo, hi = wilson_ci(num, den, level)
             method = "Wilson"
         rows.append(
             {
@@ -309,13 +355,12 @@ def classification_with_ci(table: pd.DataFrame, n_boot: int = 2000, seed: int = 
             }
         )
     ratios = likelihood_ratios(base)
-    simel = likelihood_ratio_ci(base)
+    simel = likelihood_ratio_ci(base, level)
     for key, value in ratios.items():
         if not np.isfinite(value) or value == 0:
             lo, hi, method = np.nan, np.nan, "not estimable (a zero cell)"
         elif clustered:
-            values = ratio_boot[key]
-            lo, hi = np.percentile(values, [2.5, 97.5]) if values else (np.nan, np.nan)
+            lo, hi = percentile_interval(ratio_boot[key], level)
             method = "subject bootstrap"
         else:
             lo, hi = simel[key]

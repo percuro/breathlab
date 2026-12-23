@@ -75,9 +75,6 @@ def test_a_wrong_target_is_noticed() -> None:
         assert not tolerance.accepts(np.array([1.0, np.nan]), true)
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="docs/VALIDATION_PUBLIC_DATA.md, section 5.7"
-)
 def test_threshold_rule_takes_the_fewest_false_alarms_with_tied_scores() -> None:
     from breathlab.ml.cv import pick_threshold
 
