@@ -14,7 +14,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pydantic import Field
-from statsmodels.stats.multitest import multipletests
 
 from breathlab.features import (
     OCCASION,
@@ -27,6 +26,7 @@ from breathlab.pipeline.registry import register_step
 from breathlab.pipeline.step import Step, StepContext, StepParams
 from breathlab.pipeline.types import FeatureMatrix, Figure, Scope, Stage, StatTable
 from breathlab.results import FigureRef, Table
+from breathlab.stats.common import adjust_p
 
 # NEW: Koo & Li 2016 - ICC below 0.5 poor, 0.5-0.75 moderate, 0.75-0.9 good, above 0.9
 # excellent (they apply the bands to the 95 % CI; here to the point estimate per feature;
@@ -291,10 +291,7 @@ class ReplicateAgreement(Step):
                 }
             )
             per_feature_ba = bland_altman_per_feature(values, levels)
-            tested = per_feature_ba["p_bias"].notna()
-            if tested.any():
-                reject = multipletests(per_feature_ba.loc[tested, "p_bias"], method="fdr_bh")[0]
-                offset = int(reject.sum())
+            offset = int(adjust_p(per_feature_ba["p_bias"])[1].sum())
             quantities[
                 f"features with a systematic {levels[0]} - {levels[1]} difference "
                 "(paired t-test, BH FDR 0.05)"

@@ -20,9 +20,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from scipy import optimize, stats
-from statsmodels.stats.multitest import multipletests
 
-from breathlab.stats.tests import CORRECTIONS
+from breathlab.stats.common import adjust_p
 
 # NEW: numerical settings of the own REML / Satterthwaite code (no literature value;
 # chosen so the balanced closed forms are met to 1e-6 in the tests)
@@ -286,16 +285,6 @@ def time_course(
     return out
 
 
-def _adjust(result: pd.DataFrame, column: str, alpha: float, correction: str) -> pd.Series:
-    q = pd.Series(np.nan, index=result.index)
-    ok = result[column].notna()
-    if ok.any():
-        q[ok] = multipletests(result.loc[ok, column], alpha=alpha, method=CORRECTIONS[correction])[
-            1
-        ]
-    return q
-
-
 def mixed_screen(
     X: pd.DataFrame,
     group: np.ndarray,
@@ -328,7 +317,7 @@ def mixed_screen(
         )
         rows.append({"feature": feature, **fit})
     result = pd.DataFrame(rows)
-    result["q"] = _adjust(result, "p", alpha, correction)
+    result["q"] = adjust_p(result["p"], alpha, correction)[0]
     result["significant"] = result["q"] < alpha
     return result.sort_values(["q", "p"]).reset_index(drop=True)
 
@@ -355,6 +344,6 @@ def time_screen(
         rows.append({"feature": feature, **time_course(values, group, time, persons)})
     result = pd.DataFrame(rows)
     for column in [c for c in result.columns if c == "p" or c.startswith("p:")]:
-        result["q" + column[1:]] = _adjust(result, column, alpha, correction)
+        result["q" + column[1:]] = adjust_p(result[column], alpha, correction)[0]
     result["significant"] = result["q"] < alpha
     return result.sort_values(["q", "p"]).reset_index(drop=True)

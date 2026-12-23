@@ -17,6 +17,8 @@ from collections.abc import Callable
 import numpy as np
 from scipy.spatial.distance import pdist, squareform
 
+from breathlab.stats.common import permutation_p
+
 # NEW: default number of permutations of vegan's adonis2 and permutest.betadisper
 # (Oksanen et al., vegan R package [unverified]); the smallest attainable p is 1/1000.
 N_PERMUTATIONS = 999
@@ -51,13 +53,6 @@ def pseudo_f(d2: np.ndarray, codes: np.ndarray, k: int) -> tuple[float, float]:
     if ss_within <= 0 or k < 2 or n <= k:
         return np.nan, np.nan
     return float((ss_between / (k - 1)) / (ss_within / (n - k))), float(ss_between / ss_total)
-
-
-def permutation_p(observed: float, permuted: np.ndarray) -> float:
-    """(1 + #{permuted >= observed}) / (1 + n): never 0 (Phipson & Smyth 2010)."""
-    if np.isnan(observed):
-        return np.nan
-    return float((1 + np.sum(permuted >= observed - 1e-12)) / (1 + len(permuted)))
 
 
 def within_blocks(

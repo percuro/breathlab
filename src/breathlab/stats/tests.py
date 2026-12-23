@@ -13,19 +13,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from scipy import stats
-from statsmodels.stats.multitest import multipletests
 
-# Multiple-testing corrections (statsmodels names): bh / by control the false discovery
-# rate (by: under any dependence between the tests), holm / bonferroni the family-wise
-# error rate (holm is uniformly more powerful than bonferroni).
-CORRECTIONS = {"bh": "fdr_bh", "by": "fdr_by", "holm": "holm", "bonferroni": "bonferroni"}
-# the source of each correction (keys of the reference register)
-CORRECTION_SOURCE = {
-    "bh": "benjamini1995",
-    "by": "benjamini2001",
-    "holm": "holm1979",
-    "bonferroni": "dunn1961",
-}
+from breathlab.stats.common import adjust_p
 
 
 def per_subject(
@@ -229,8 +218,7 @@ def kruskal_screen(
             }
         )
     result = pd.DataFrame(rows)
-    reject, q, _, _ = multipletests(result["p"], alpha=alpha, method=CORRECTIONS[correction])
-    result["q"], result["significant"] = q, reject
+    result["q"], result["significant"] = adjust_p(result["p"], alpha, correction)
     return result.sort_values(["q", "p"]).reset_index(drop=True)
 
 
@@ -254,7 +242,7 @@ def dunn_pairs(values: np.ndarray, labels: np.ndarray) -> pd.DataFrame:
                 {"group_a": a, "group_b": b, "z": float(z), "p": float(2 * stats.norm.sf(abs(z)))}
             )
     out = pd.DataFrame(rows)
-    out["p_holm"] = multipletests(out["p"], method="holm")[1]
+    out["p_holm"] = adjust_p(out["p"], correction="holm")[0]
     return out
 
 
@@ -357,7 +345,7 @@ def univariate_screen(
     control with its rank interval), with ``equivalence`` (a bound in
     delta units) the TOST decision from the (1 - 2 alpha) interval of delta, and, when
     ``detection``, Fisher exact on "detected" (> 0), each
-    adjusted for multiple testing on its own (``correction``, see CORRECTIONS; default
+    adjusted for multiple testing on its own (``correction``, see ``stats.common``; default
     Benjamini-Hochberg). ``q_*`` = adjusted
     p-values. The two screens are separate test families: their adjustments do not
     control the FDR over the union of both lists. Descriptive only - never for
@@ -401,11 +389,8 @@ def univariate_screen(
         rows.append(row)
     result = pd.DataFrame(rows)
     for test in tests:
-        reject, q, _, _ = multipletests(
-            result[f"p_{test}"], alpha=alpha, method=CORRECTIONS[correction]
-        )
-        result[f"q_{test}"] = q
-        result[f"significant_{test}"] = reject
+        q, significant = adjust_p(result[f"p_{test}"], alpha, correction)
+        result[f"q_{test}"], result[f"significant_{test}"] = q, significant
     return result.sort_values("q_mwu").reset_index(drop=True)
 
 
@@ -489,13 +474,7 @@ def within_screen(
                 row[f"median:{c}"] = float(np.median(v))
         rows.append(row)
     result = pd.DataFrame(rows)
-    ok = result["p"].notna()
-    result["q"], result["significant"] = np.nan, False
-    if ok.any():
-        reject, q, _, _ = multipletests(
-            result.loc[ok, "p"], alpha=alpha, method=CORRECTIONS[correction]
-        )
-        result.loc[ok, "q"], result.loc[ok, "significant"] = q, reject
+    result["q"], result["significant"] = adjust_p(result["p"], alpha, correction)
     return result.sort_values(["q", "p"]).reset_index(drop=True)
 
 
@@ -619,9 +598,7 @@ def parametric_screen(
             {"feature": feature, "hedges_g": g, "g_low": low, "g_high": high, "p_welch": float(p)}
         )
     result = pd.DataFrame(rows)
-    result["q_welch"] = multipletests(
-        result["p_welch"], alpha=alpha, method=CORRECTIONS[correction]
-    )[1]
+    result["q_welch"] = adjust_p(result["p_welch"], alpha, correction)[0]
     return result
 
 
@@ -678,13 +655,7 @@ def correlation_screen(
         rows.append(row)
     result = pd.DataFrame(rows)
     for column in [c for c in ("p", "p_partial") if c in result]:
-        ok = result[column].notna()
-        target = "q" + column[1:]
-        result[target] = np.nan
-        if ok.any():
-            result.loc[ok, target] = multipletests(
-                result.loc[ok, column], alpha=alpha, method=CORRECTIONS[correction]
-            )[1]
+        result["q" + column[1:]] = adjust_p(result[column], alpha, correction)[0]
     result["significant"] = result["q"] < alpha
     return result.sort_values(["q", "p"]).reset_index(drop=True)
 

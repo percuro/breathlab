@@ -61,6 +61,7 @@ from breathlab.pipeline.types import (
 from breathlab.references import Evidence, cite
 from breathlab.results import FigureRef, Table, json_number, result_facts, result_title
 from breathlab.stats import tests as st
+from breathlab.stats.common import CORRECTION_SOURCE
 from breathlab.stats.params import CORRECTION_NAMES, ScreenParams
 
 # the number of trees is not tuned: a large number that is computationally feasible
@@ -1117,7 +1118,9 @@ class EvalPermutation(Step):
     outputs = {"table": StatTable, "figure": Figure}
     outcomes = frozenset({"binary", "multiclass", "continuous"})
     Params = PermutationParams
-    version = "2"  # paired: whole conditions swap (replicates stay together)
+    # 2: paired: whole conditions swap (replicates stay together); 3: permutations that
+    # equal the observed value except for rounding count as ties (0.3.0)
+    version = "3"
     evidence = ("ojala2010",)
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
@@ -1401,7 +1404,7 @@ class ExplainUnivariate(Step):
             )
         )
         citations = (
-            cite(st.CORRECTION_SOURCE[p.correction]),
+            cite(CORRECTION_SOURCE[p.correction]),
             cite("cliff1993"),
             cite("delong1988"),
             cite("hodges1963"),

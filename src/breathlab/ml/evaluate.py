@@ -42,6 +42,7 @@ from breathlab.ml.cv import (
     per_unit,
     regression_scores,
 )
+from breathlab.stats.common import at_least_observed, permutation_p
 
 
 def _fold_values(result: CVResult, metric: str) -> dict[str, float]:
@@ -607,7 +608,6 @@ def permutation_test(
         if cancel is not None and cancel.is_set():
             break
     null = np.asarray(scores)
-    count = int((null >= observed).sum())
     return {
         "mode": mode,
         "statistic": "mean fold AUC",
@@ -615,8 +615,8 @@ def permutation_test(
         "n_permutations": len(null),
         "null_mean": float(null.mean()),
         "null_sd": float(null.std(ddof=1)) if len(null) > 1 else np.nan,
-        "count_ge_observed": count,
-        "p_value": (count + 1) / (len(null) + 1),
+        "count_ge_observed": at_least_observed(observed, null),
+        "p_value": permutation_p(observed, null),
         "smallest_attainable_p": 1 / (len(null) + 1),
         "cv": f"{settings.outer_repeats} x {settings.outer_k}-fold ({settings.grouping})",
         "permutation_unit": "within subject" if within_person(result.design) else "subject",

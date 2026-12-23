@@ -38,6 +38,8 @@ their results are computed again at the next run.
 - ANDI-MS files (`.cdf`) whose number of points per scan does not fit the start of the scans:
   each scan ends where the next one starts, with a warning. Points used to be counted twice.
   Cached ANDI-MS signals are read once more after the update.
+- `eval.permutation`: a permutation that equals the observed value except for rounding counts
+  as a tie, as in `describe.multivariate`. p rises by about 1 % of its value at most.
 - `gcms.align` and `ims.align`: the warp is fitted degree by degree. Fitted at once, the
   quadratic warp could end worse than the linear one. The log gives the correlation with the
   reference before and after.

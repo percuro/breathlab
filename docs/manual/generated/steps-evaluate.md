@@ -108,7 +108,7 @@ Sources:
 
 Permutation test of the mean fold AUC (labels shuffled between subjects, or within subjects for paired designs).
 
-Scope: after the cross-validation, on its out-of-fold results; outcomes: binary, continuous, multiclass; version 2.
+Scope: after the cross-validation, on its out-of-fold results; outcomes: binary, continuous, multiclass; version 3.
 
 Parameters:
 

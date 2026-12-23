@@ -13,9 +13,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from scipy import special, stats
-from statsmodels.stats.multitest import multipletests
 
-from breathlab.stats.tests import CORRECTIONS
+from breathlab.stats.common import adjust_p
 
 
 def trigamma_inverse(x: float) -> float:
@@ -121,13 +120,7 @@ def adjusted_screen(
     result = pd.DataFrame(
         {"feature": X.columns, "effect": effect, "se": se, "t": t, "df": df, "p": p}
     )
-    ok = result["p"].notna()
-    result["q"], result["significant"] = np.nan, False
-    if ok.any():
-        reject, q, _, _ = multipletests(
-            result.loc[ok, "p"], alpha=alpha, method=CORRECTIONS[correction]
-        )
-        result.loc[ok, "q"], result.loc[ok, "significant"] = q, reject
+    result["q"], result["significant"] = adjust_p(result["p"], alpha, correction)
     info = {
         "terms": names[1:],
         "persons": n,

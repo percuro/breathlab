@@ -17,7 +17,6 @@ import numpy as np
 import pandas as pd
 from pydantic import Field
 from scipy import stats
-from statsmodels.stats.multitest import multipletests
 
 from breathlab.features import FeatureSet, study_mask
 from breathlab.pipeline.registry import register_step
@@ -27,6 +26,7 @@ from breathlab.preprocess.steps import _FROZEN_HELP, PreprocessError, frozen_sta
 from breathlab.qc.samples import roles_of
 from breathlab.references import Evidence
 from breathlab.results import Table
+from breathlab.stats.common import adjust_p
 
 # Arulvasan et al. 2024, section 2.4 (primary text seen 2026-11-26): mean of the background
 # + 3 SD in >= 50 % of the breath samples; ROC-AUC >= 0.8 (here > 0.8). The differences are
@@ -203,11 +203,7 @@ class RoomAir(Step):
         few = int((~assessable).sum())
         breath_only = int((~assessable & breath.notna().sum().ge(p.min_pairs)).sum())
         missing_note = _missing_note(few, breath_only, p.min_pairs)
-        finite = metrics["p_paired"].notna()
-        q = pd.Series(np.nan, index=metrics.index)
-        if finite.any():
-            q[finite] = multipletests(metrics.loc[finite, "p_paired"], method="fdr_bh")[1]
-        metrics["q_paired"] = q
+        metrics["q_paired"] = adjust_p(metrics["p_paired"])[0]
         passed = pd.DataFrame(
             {
                 "exceeds": metrics["exceeds_share"].ge(p.min_share),
