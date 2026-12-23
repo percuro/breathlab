@@ -305,6 +305,23 @@ def test_univariate_and_group_comparison() -> None:
     assert table.loc[table["variable"] == "sex", "smd"].abs().max() < 1e-9
 
 
+def test_mean_over_repeats_for_one_and_several_columns() -> None:
+    from types import SimpleNamespace
+
+    from breathlab.ml.cv import mean_over_repeats
+
+    folds = [
+        {"test_idx": np.array([0, 1]), "one": np.array([1.0, 2.0]), "two": np.eye(2)},
+        {"test_idx": np.array([0]), "one": np.array([3.0]), "two": np.array([[0.0, 1.0]])},
+    ]
+    result = SimpleNamespace(row_ids=["a", "b", "c"], folds=folds)
+    mean, count = mean_over_repeats(result, "one")
+    assert np.array_equal(mean, [2.0, 2.0, np.nan], equal_nan=True)
+    assert count.tolist() == [2, 1, 0]
+    mean, _ = mean_over_repeats(result, "two")
+    assert np.array_equal(mean, [[0.5, 0.5], [0, 1], [np.nan, np.nan]], equal_nan=True)
+
+
 # --- steps end to end --------------------------------------------------------------------
 def enose_study(
     root: Path, n_subjects: int = 16, seed_offset: int = 0, late_from: int | None = None
@@ -539,3 +556,10 @@ def test_characteristics_skip_file_fields_sparse_tables_and_varying_columns() ->
     y = pd.Series([0, 1] * 30)
     table = compare_groups(frame, y)
     assert table["p"].isna().all() and table["test"].str.startswith("not tested").all()
+
+    empty = compare_groups(pd.DataFrame({"sex": ["m", None, "f", None]}), pd.Series([1, 0, 1, 0]))
+    assert (
+        empty["control"].tolist() == ["no data"] * 2 and empty["case"].tolist() == ["1 (50%)"] * 2
+    )
+    assert empty["test"].tolist() == ["not tested (no data in one group)"] * 2
+    assert empty[["p", "smd", "cramers_v"]].isna().all().all()

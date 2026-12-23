@@ -54,6 +54,11 @@ their results are computed again at the next run.
   old one: `interval: wald`.
 - An AUC of exactly 1 or 0 has no confidence interval any more: the DeLong and the bootstrap
   interval had the width 0 there, which looks like certainty. The summary says so.
+- `ms.bin` and `ms.aggregate`: an m/z value exactly on a bin edge always falls into the bin
+  that starts there. By rounding some values fell into the bin below.
+- `explain.univariate` with `parametric: true`: a feature without variance within both groups
+  has no Welch p-value (it was 0). `describe.groups`: a variable without any data in one group
+  is not tested and shown as "no data" (it was "0 (nan%)" with p = 1).
 - `eval.classification` has the parameter `level` for the intervals (95 % as before), and
   `eval.validation` uses its `level` for sensitivity and specificity as well.
 

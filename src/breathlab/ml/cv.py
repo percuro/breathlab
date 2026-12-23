@@ -636,21 +636,31 @@ def nested_cv(
     return sorted(results, key=lambda r: r["fold"])
 
 
+def mean_over_repeats(result: CVResult, key: str) -> tuple[np.ndarray, np.ndarray]:
+    """(mean of ``fold[key]`` per row over the folds that tested it, NaN where none did;
+    number of tests per row). ``fold[key]`` has one value or one row of values per test
+    row."""
+    n = len(result.row_ids)
+    columns = np.shape(result.folds[0][key])[1:] if result.folds else ()
+    total, count = np.zeros((n, *columns)), np.zeros(n)
+    for fold in result.folds:
+        total[fold["test_idx"]] += fold[key]
+        count[fold["test_idx"]] += 1
+    tests = count.reshape((n,) + (1,) * len(columns))
+    return total / np.where(tests > 0, tests, np.nan), count
+
+
 def oof_scores(result: CVResult) -> pd.DataFrame:
     """Out-of-fold probability per evaluation unit (a row, or the first row of an
     occasion carrying the occasion's mean score), averaged over the outer repeats (each
     value still comes only from models that did not see the row)."""
-    n = len(result.row_ids)
-    total, count = np.zeros(n), np.zeros(n)
-    for fold in result.folds:
-        total[fold["test_idx"]] += fold["y_prob"]
-        count[fold["test_idx"]] += 1
+    prob, count = mean_over_repeats(result, "y_prob")
     return pd.DataFrame(
         {
             "row_id": result.row_ids,
             "group": result.groups,
             "y_true": result.y,
-            "oof_prob": total / np.where(count > 0, count, np.nan),
+            "oof_prob": prob,
             "n_test": count.astype(int),
         }
     )[count > 0].reset_index(drop=True)  # occasions: the other rows of a unit drop out

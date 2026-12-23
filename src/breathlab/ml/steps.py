@@ -1404,6 +1404,7 @@ class ExplainUnivariate(Step):
             interval=p.interval,
         )
         logged = False
+        no_welch = 0
         if p.parametric:
             values = X.to_numpy(dtype=float)
             logged = not (values < 0).any()
@@ -1415,6 +1416,7 @@ class ExplainUnivariate(Step):
                 else X
             )
             extra = st.parametric_screen(Xp, y, p.alpha, p.correction, p.level)
+            no_welch = int(extra["p_welch"].isna().sum())
             table = table.merge(extra, on="feature", how="left")
         if ctx.shareable_dir is not None:
             table.to_csv(ctx.shareable_dir / "univariate.csv", index=False)
@@ -1453,6 +1455,12 @@ class ExplainUnivariate(Step):
                 f" hedges_g (bias-corrected, with interval) and Welch's t-test (q_welch, its "
                 f"own test family) on {'log(x + eps)' if logged else 'the values as given'}."
                 if p.parametric
+                else ""
+            )
+            + (
+                f" No Welch test for {no_welch} of them (no variance within the groups, or a "
+                "group of one person)."
+                if no_welch
                 else ""
             )
             + (

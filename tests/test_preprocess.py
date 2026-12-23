@@ -80,6 +80,13 @@ def test_bin_index_and_names() -> None:
     assert feature_name(100.0, 0.1) == "mz_100.0" and feature_name(100.0, 1.0) == "mz_100"
 
 
+@pytest.mark.parametrize("width", [0.01, 0.02])
+def test_bin_index_puts_an_edge_into_its_own_bin(width: float) -> None:
+    n = round(1 / width)
+    k = np.arange(20 * n, 500 * n + 1)
+    assert np.array_equal(bin_index(pd.Series(k * width), width).to_numpy(), k / n)
+
+
 def test_run_features_semantics() -> None:
     # scans 0-9 background (bin 50 at 10), 10-13 measurement; bin 60 only in 2 of 4 scans
     rows = []

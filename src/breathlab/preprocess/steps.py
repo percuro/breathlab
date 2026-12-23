@@ -174,6 +174,7 @@ class BinParams(StepParams):
 class MsBin(Step):
     """Sum the peaks of every scan into m/z bins of fixed width."""
 
+    version = "2"  # m/z on a bin edge (0.3.0)
     stage = Stage.PREPROCESS
     scope = Scope.PER_SAMPLE
     evidence = ("own_method",)
@@ -390,6 +391,7 @@ class MsAggregate(Step):
     """Mean (or median) per m/z bin over the measurement window and over the background
     region of every run; rows = runs, columns = bins (background kept for ms.background)."""
 
+    version = "2"  # m/z on a bin edge (0.3.0)
     stage = Stage.PREPROCESS
     scope = Scope.PER_SAMPLE
     evidence = ("own_method",)

@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from breathlab.cohort.assign import level_key
 from breathlab.stats.common import adjust_p
 
 # NEW: numerical settings of the own REML / Satterthwaite code (no literature value;
@@ -30,17 +31,10 @@ _BOUNDARY = 1e-8  # a variance ratio below this is the boundary (person variance
 _STEP = 1e-4  # relative step of the central differences
 
 
-def _level_key(value: str) -> tuple[int, float, str]:
-    try:
-        return (0, float(value), "")
-    except ValueError:
-        return (1, 0.0, value)
-
-
 def level_columns(values: np.ndarray) -> tuple[list[str], np.ndarray]:
     """Levels (numbers by value, the rest as text) and indicator columns of all but the
     first level."""
-    levels = sorted({str(v) for v in values}, key=_level_key)
+    levels = sorted({str(v) for v in values}, key=level_key)
     text = np.array([str(v) for v in values])
     columns = [(text == level).astype(float) for level in levels[1:]]
     return levels, (np.column_stack(columns) if columns else np.empty((len(values), 0)))

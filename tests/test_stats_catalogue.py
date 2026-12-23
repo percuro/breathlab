@@ -204,6 +204,13 @@ def test_compare_models_paired_difference() -> None:
 
 
 # --- decision curve --------------------------------------------------------------------
+@pytest.mark.parametrize("threshold", [-0.1, 1.0, 1.5])
+def test_net_benefit_needs_thresholds_below_one(threshold: float) -> None:
+    y, prob = _scores()
+    with pytest.raises(ValueError, match="at least 0 and below 1"):
+        ev.decision_curve(y, prob, np.array([0.5, threshold]))
+
+
 def test_net_benefit_known_values(tmp_path: Path) -> None:
     y, prob = _scores()
     t = np.array([0.1, 0.3, 0.5])

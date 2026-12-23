@@ -35,12 +35,13 @@ class FeatureParams:
 
 
 def bin_index(mz: pd.Series, width: float) -> pd.Series:
-    """Bin lower edge. For widths 1/n the formula floor(mz * n) / n is used."""
+    """Bin lower edge. For widths 1/n the formula floor(mz * n) / n is used. A value on an
+    edge belongs to the bin that starts there (tolerance as in ``gcms.bin_value``)."""
     inverse = 1.0 / width
     if abs(inverse - round(inverse)) < 1e-9:
         scale = round(inverse)
-        return np.floor(mz * scale).astype(np.int64) / scale
-    return np.floor(mz / width) * width
+        return np.floor(mz * scale + 1e-9).astype(np.int64) / scale
+    return np.floor(mz / width + 1e-9) * width
 
 
 def _region_positions(first: int, last: int, run_last: int) -> int:

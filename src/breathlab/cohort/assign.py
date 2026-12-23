@@ -222,7 +222,7 @@ def _assign_question(
     return out
 
 
-def _sort_key(value: str) -> tuple[int, float, str]:
+def level_key(value: str) -> tuple[int, float, str]:
     """Order of time points / periods given as text: numbers by value, the rest by text
     (``T2`` before ``T10`` is not guaranteed - use numbers or zero-padded labels)."""
     try:
@@ -347,7 +347,7 @@ def crossover_sequences(frame: pd.DataFrame) -> dict[str, int]:
         firsts = group.drop_duplicates(subset=["period", "y"])
         if firsts["y"].nunique() < n_conditions or firsts["period"].duplicated().any():
             continue
-        ordered = sorted(firsts.itertuples(index=False), key=lambda r: _sort_key(str(r.period)))
+        ordered = sorted(firsts.itertuples(index=False), key=lambda r: level_key(str(r.period)))
         sequence = "-".join(str(names.get(r.y, r.y)) for r in ordered)
         counts[sequence] = counts.get(sequence, 0) + 1
     return dict(sorted(counts.items()))
@@ -550,7 +550,7 @@ def contrast_summary(contrast: ContrastConfig, frame: pd.DataFrame) -> dict[str,
         per_time = frame.groupby("time")["subject_id"].nunique()
         out["time_points"] = {
             str(k): int(per_time[k])
-            for k in sorted(per_time.index, key=lambda v: _sort_key(str(v)))
+            for k in sorted(per_time.index, key=lambda v: level_key(str(v)))
         }
     if contrast.design == "crossover" and "period" in frame:
         out["sequences"] = crossover_sequences(frame)

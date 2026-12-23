@@ -34,7 +34,7 @@ from breathlab.ui.app import Ctx, shareable_file
 from breathlab.ui.figure_styles import figure_url, style_actions
 from breathlab.ui.health import health_view
 from breathlab.ui.run_admin import run_menu
-from breathlab.ui.sections import further_section, interval_text, quality_section
+from breathlab.ui.sections import further_section, interval_text, number_text, quality_section
 from breathlab.ui.texts import T
 
 
@@ -1021,13 +1021,6 @@ def _result_table(frame: pd.DataFrame, rows: int = 200) -> None:
     table.update()
 
 
-def _number(value: Any, digits: int = 2) -> str:
-    """A number of the summary on screen ("?" when it is missing or NaN)."""
-    if not isinstance(value, int | float) or value != value:
-        return "?"
-    return f"{value:.{digits}f}"
-
-
 def _how_params(entry: dict[str, Any]) -> dict[str, str]:
     """This run's parameters for the ``{placeholders}`` of the explanations."""
     auc = entry.get("auc") or {}
@@ -1081,7 +1074,7 @@ def _key_numbers(entry: dict[str, Any], names: dict[str, str], how: dict[str, st
     with ui.element("div").classes("bl-stats"):
         if auc:
             theme.stat(
-                _number(auc.get("value")),
+                number_text(auc.get("value")),
                 tr("AUC"),
                 sub=interval_text(auc.get("level"), auc.get("ci_low"), auc.get("ci_high")),
                 explanation=EXPLAIN["auc"],
@@ -1091,7 +1084,7 @@ def _key_numbers(entry: dict[str, Any], names: dict[str, str], how: dict[str, st
         for key in ("sensitivity", "specificity"):
             if m := measures.get(key):
                 theme.stat(
-                    _number(m.get("estimate")),
+                    number_text(m.get("estimate")),
                     names[key],
                     sub=interval_text(
                         classification.get("level"), m.get("ci_low"), m.get("ci_high")
@@ -1101,18 +1094,20 @@ def _key_numbers(entry: dict[str, Any], names: dict[str, str], how: dict[str, st
                 )
         if calibration.get("calibration_slope") is not None:
             theme.stat(
-                _number(calibration["calibration_slope"]),
+                number_text(calibration["calibration_slope"]),
                 tr("Calibration slope"),
                 sub=tr(
-                    "intercept {value}", value=_number(calibration.get("calibration_intercept"))
+                    "intercept {value}", value=number_text(calibration.get("calibration_intercept"))
                 ),
                 explanation=EXPLAIN["calibration"],
             )
         if calibration.get("brier") is not None:
             theme.stat(
-                _number(calibration["brier"], 3),
+                number_text(calibration["brier"], 3),
                 tr("Brier score"),
-                sub=tr("reference {value}", value=_number(calibration.get("brier_reference"), 3)),
+                sub=tr(
+                    "reference {value}", value=number_text(calibration.get("brier_reference"), 3)
+                ),
                 explanation=EXPLAIN["brier"],
             )
         if perm and perm.get("p") is not None:
@@ -1207,7 +1202,7 @@ def _structure(root: Path, run_name: str, entry: dict[str, Any]) -> None:
         if perm:
             with ui.element("div").classes("bl-stats"):
                 theme.stat(
-                    _number(perm.get("r2")),
+                    number_text(perm.get("r2")),
                     tr("Share between the groups (R2)"),
                     sub=_p_text(perm.get("p")),
                     explanation=EXPLAIN["permanova"],
@@ -1450,12 +1445,12 @@ def _agreement(root: Path, run_name: str, agreement: dict[str, Any]) -> None:
     ):
         with ui.element("div").classes("bl-stats"):
             theme.stat(
-                _number(agreement.get("icc_median")),
+                number_text(agreement.get("icc_median")),
                 tr("ICC, median over the features"),
                 sub=tr(
                     "quartiles {q1} to {q3} · {n} occasions",
-                    q1=_number(agreement.get("icc_q1")),
-                    q3=_number(agreement.get("icc_q3")),
+                    q1=number_text(agreement.get("icc_q1")),
+                    q3=number_text(agreement.get("icc_q3")),
                     n=agreement.get("occasions", "?"),
                 ),
                 explanation=EXPLAIN["replicates"],
@@ -1533,8 +1528,8 @@ def compare_dialog(root: Path, run_a: Path, others: dict[str, str]) -> None:
                     {
                         "comparison": row["contrast"],
                         "run": side.upper(),
-                        "AUC": _number((row[side] or {}).get("auc")),
-                        "CI": " - ".join(_number(v) for v in (row[side] or {}).get("ci") or []),
+                        "AUC": number_text((row[side] or {}).get("auc")),
+                        "CI": " - ".join(number_text(v) for v in (row[side] or {}).get("ci") or []),
                         "evidence": evidence.get((row[side] or {}).get("evidence"), "-"),
                     }
                     for row in diff["results"]

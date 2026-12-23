@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from breathlab.stats.common import adjust_p
+from breathlab.stats.common import adjust_p, person_values, standardised_difference
 
 
 def per_subject(
@@ -29,19 +29,14 @@ def per_subject(
             "rows of one subject carry different labels (paired design); a per-subject "
             "summary would depend on the row order"
         )
-    numeric = frame.select_dtypes(include="number")
-    other = frame.drop(columns=numeric.columns)
-    parts = [numeric.groupby(groups).mean()]
-    if not other.empty:
-        parts.append(other.groupby(groups).first())
-    out = pd.concat(parts, axis=1)[list(frame.columns)]
+    out = person_values(frame, groups)
     labels = y.groupby(groups).first()
     return out, labels.loc[out.index]
 
 
 def smd_continuous(a: np.ndarray, b: np.ndarray) -> float:
-    pooled = np.sqrt((np.var(a, ddof=1) + np.var(b, ddof=1)) / 2)
-    return float((np.mean(a) - np.mean(b)) / pooled) if pooled > 0 else np.nan
+    difference = np.mean(a) - np.mean(b)
+    return standardised_difference(difference, np.var(a, ddof=1), np.var(b, ddof=1))
 
 
 def smd_binary(p1: float, p0: float) -> float:
@@ -105,7 +100,11 @@ def compare_groups(frame: pd.DataFrame, y: pd.Series, interval: str = "logit") -
         table = pd.crosstab(values.astype(str), y).reindex(
             index=levels, columns=[1, 0], fill_value=0
         )
-        if table.shape == (2, 2):
+        n1, n0 = table[1].sum(), table[0].sum()
+        if not (n1 and n0):
+            p = np.nan
+            test = "not tested (no data in one group)"
+        elif table.shape == (2, 2):
             p = stats.fisher_exact(table.to_numpy()).pvalue
             test = "Fisher exact"
         elif chi2_valid(table.to_numpy()):
@@ -114,16 +113,16 @@ def compare_groups(frame: pd.DataFrame, y: pd.Series, interval: str = "logit") -
         else:
             p = np.nan
             test = "not tested (too sparse for chi-squared)"
-        n1, n0 = table[1].sum(), table[0].sum()
-        v = cramers_v(table.to_numpy())
+        v = cramers_v(table.to_numpy()) if n1 and n0 else np.nan
         for level in levels:
-            p1, p0 = table.loc[level, 1] / n1, table.loc[level, 0] / n0
+            p1 = table.loc[level, 1] / n1 if n1 else np.nan
+            p0 = table.loc[level, 0] / n0 if n0 else np.nan
             rows.append(
                 {
                     "variable": column,
                     "level": level,
-                    "case": f"{table.loc[level, 1]} ({p1:.0%})",
-                    "control": f"{table.loc[level, 0]} ({p0:.0%})",
+                    "case": f"{table.loc[level, 1]} ({p1:.0%})" if n1 else "no data",
+                    "control": f"{table.loc[level, 0]} ({p0:.0%})" if n0 else "no data",
                     "test": test,
                     "p": float(p),
                     "smd": smd_binary(p1, p0) if len(levels) == 2 else np.nan,
@@ -595,13 +594,19 @@ def parametric_screen(
     X: pd.DataFrame, y: pd.Series, alpha: float = 0.05, correction: str = "bh", level: float = 0.95
 ) -> pd.DataFrame:
     """Per feature: Hedges' g case minus control with its interval and Welch's t-test,
-    ``q_welch`` adjusted over the features (its own test family)."""
+    ``q_welch`` adjusted over the features (its own test family). A constant feature has
+    p = 1; there is no Welch test without variance within the groups (p and q missing)."""
     case, ctrl = (y == 1).to_numpy(), (y == 0).to_numpy()
     rows = []
     for feature in X.columns:
         v = X[feature].to_numpy(dtype=float)
         g, low, high = hedges_g(v[case], v[ctrl], level)
-        p = stats.ttest_ind(v[case], v[ctrl], equal_var=False).pvalue if np.ptp(v) > 0 else 1.0
+        if np.ptp(v) == 0:
+            p = 1.0
+        elif np.ptp(v[case]) == 0 and np.ptp(v[ctrl]) == 0:
+            p = np.nan
+        else:
+            p = stats.ttest_ind(v[case], v[ctrl], equal_var=False).pvalue
         rows.append(
             {"feature": feature, "hedges_g": g, "g_low": low, "g_high": high, "p_welch": float(p)}
         )

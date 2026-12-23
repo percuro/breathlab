@@ -574,7 +574,7 @@ Every reader declares one kind; a reader without a known kind cannot be register
 **Implemented in M5** (one step per computation): `model.dataset` (features + labels
 of one contrast, CV groups = subjects) → `describe.groups` → `model.nested_cv`
 (block; nested `model.log`, `model.scale`, `features.prevalence_in_fold`,
-`features.pqn_in_fold`, `model.rf` | `model.enet` | `model.plsda` | `model.svm`) →
+`features.pqn_in_fold`, `model.rf` | `model.enet` | `model.svm`) →
 `eval.folds`, `eval.auc`, `eval.classification`, `eval.calibration`,
 `eval.permutation` → `explain.importance`, `explain.univariate` → `compare.models` →
 `report.html`. Templates `analysis`, `standard_ms`, `standard_enose`, `smoke`.

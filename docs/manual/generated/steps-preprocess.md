@@ -436,7 +436,7 @@ Sources:
 
 Mean (or median) per m/z bin over the measurement window and over the background region of every run; rows = runs, columns = bins (background kept for ms.background).
 
-Scope: each measurement on its own (no labels); outcomes: binary; version 1.
+Scope: each measurement on its own (no labels); outcomes: binary; version 2.
 
 Parameters:
 
@@ -467,7 +467,7 @@ Sources:
 
 Sum the peaks of every scan into m/z bins of fixed width.
 
-Scope: each measurement on its own (no labels); outcomes: binary; version 1.
+Scope: each measurement on its own (no labels); outcomes: binary; version 2.
 
 Parameters:
 

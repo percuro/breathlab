@@ -485,6 +485,8 @@ def decision_curve(y: np.ndarray, prob: np.ndarray, thresholds: np.ndarray) -> p
     """Net benefit per threshold probability t (Vickers & Elkin 2006): treat when
     prob >= t; NB = TP/n - FP/n * t/(1 - t). Treat all: share - (1 - share) * t/(1 - t)
     with share = case share of the rows; treat none: 0."""
+    if np.any((thresholds < 0) | (thresholds >= 1)):
+        raise ValueError("threshold probabilities must be at least 0 and below 1")
     n, share = len(y), float(np.mean(y))
     odds = thresholds / (1 - thresholds)
     treated = prob[None, :] >= thresholds[:, None]

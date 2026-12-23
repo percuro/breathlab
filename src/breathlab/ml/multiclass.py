@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from breathlab.ml.cv import CVResult
+from breathlab.ml.cv import CVResult, mean_over_repeats
 from breathlab.ml.evaluate import (
     NO_OVERLAP,
     no_overlap,
@@ -32,16 +32,12 @@ def hand_till(y: np.ndarray, prob: np.ndarray, n_classes: int) -> float:
 def oof_probabilities(result: CVResult) -> tuple[pd.DataFrame, np.ndarray]:
     """Per evaluation unit: row id, person, true class; and the class probabilities
     averaged over the outer repeats (units x classes)."""
-    n, k = len(result.row_ids), len(result.classes or [])
-    total, count = np.zeros((n, k)), np.zeros(n)
-    for fold in result.folds:
-        total[fold["test_idx"]] += fold["y_prob"]
-        count[fold["test_idx"]] += 1
+    prob, count = mean_over_repeats(result, "y_prob")
     used = count > 0
     frame = pd.DataFrame({"row_id": result.row_ids, "group": result.groups, "y_true": result.y})[
         used
     ].reset_index(drop=True)
-    return frame, total[used] / count[used][:, None]
+    return frame, prob[used]
 
 
 def auc_table(result: CVResult, n_boot: int, seed: int, level: float) -> pd.DataFrame:

@@ -15,7 +15,7 @@ from scipy import stats
 from sklearn.preprocessing import StandardScaler
 
 from breathlab.config.models import within_person
-from breathlab.ml.data import CohortData, DatasetError, ModelData, build_cohort_data
+from breathlab.ml.data import CohortData, DatasetError, ModelData
 from breathlab.ml.models import LogTransformer
 from breathlab.ml.steps import AnalysisError, default_characteristics, within_subject_varying
 from breathlab.pipeline.registry import register_step
@@ -36,6 +36,7 @@ from breathlab.pipeline.types import (
     Stage,
     StatTable,
 )
+from breathlab.qc.overview import cohort_data
 from breathlab.references import Evidence, cite
 from breathlab.report.summary import sides
 from breathlab.results import Table, json_number
@@ -199,16 +200,6 @@ class CohortsParams(StepParams):
     )
 
 
-def _cohort_data(inputs: dict[str, Any], p: CohortsParams) -> CohortData:
-    cohorts = inputs["cohorts"]
-    if not hasattr(cohorts, "assignments"):
-        raise AnalysisError("needs the output of cohort.assign")
-    try:
-        return build_cohort_data(inputs["features"], cohorts, p.question, p.cohorts)
-    except DatasetError as exc:
-        raise AnalysisError(str(exc)) from None
-
-
 def _not_independent(ctx: StepContext, title: str, data: CohortData) -> dict[str, Any] | None:
     shared = data.persons_in_several_cohorts()
     if not shared:
@@ -241,7 +232,7 @@ class DescribeCohorts(Step):
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: CohortsParams = self.params  # type: ignore[assignment]
-        data = _cohort_data(inputs, p)
+        data = cohort_data(inputs, p.question, p.cohorts)
         title = f"Characteristics: cohorts of {data.question}"
         stop = _not_independent(ctx, title, data)
         if stop:
@@ -291,7 +282,7 @@ class ExplainKruskal(Step):
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: KruskalParams = self.params  # type: ignore[assignment]
-        data = _cohort_data(inputs, p)
+        data = cohort_data(inputs, p.question, p.cohorts)
         title = f"Kruskal-Wallis screen: cohorts of {data.question}"
         stop = _not_independent(ctx, title, data)
         if stop:

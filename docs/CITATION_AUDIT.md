@@ -147,7 +147,7 @@ Parker et al. 2007 (AUC below 0.5 on random data with pooled cross-validation, P
 17764577); Tibshirani 1996 (record seen).
 
 `tests/test_references.py` holds the last two rows as lists that may only shrink, and
-the steps that still name no evidence (`gcms.bin`; `model.plsda`, which R2 removes).
+the steps that still name no evidence (`gcms.bin`).
 
 ## Third round (2026-11-30): sources for the default values
 

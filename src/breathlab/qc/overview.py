@@ -52,12 +52,14 @@ class OverviewParams(StepParams):
     )
 
 
-def cohort_data(inputs: dict[str, Any], p: OverviewParams) -> CohortData:
+def cohort_data(
+    inputs: dict[str, Any], question: str | None, names: list[str] | None
+) -> CohortData:
     cohorts = inputs["cohorts"]
     if not hasattr(cohorts, "assignments"):
         raise AnalysisError("needs the output of cohort.assign")
     try:
-        return build_cohort_data(inputs["features"], cohorts, p.question, p.cohorts)
+        return build_cohort_data(inputs["features"], cohorts, question, names)
     except DatasetError as exc:
         raise AnalysisError(str(exc)) from None
 
@@ -150,7 +152,7 @@ class DescribeDataset(Step):
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: OverviewParams = self.params  # type: ignore[assignment]
         try:
-            data = cohort_data(inputs, p)
+            data = cohort_data(inputs, p.question, p.cohorts)
         except AnalysisError as exc:
             return not_computed(ctx, "Data set", str(exc), self.outputs)
         levels = levels_of(data)
@@ -246,7 +248,7 @@ class DescribeCurves(Step):
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: OverviewParams = self.params  # type: ignore[assignment]
         try:
-            data = cohort_data(inputs, p)
+            data = cohort_data(inputs, p.question, p.cohorts)
         except AnalysisError as exc:
             return not_computed(ctx, "Sensor curves", str(exc), self.outputs)
         title = f"Sensor curves: cohorts of {data.question}"
@@ -342,7 +344,7 @@ class DescribeSensors(Step):
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: OverviewParams = self.params  # type: ignore[assignment]
         try:
-            data = cohort_data(inputs, p)
+            data = cohort_data(inputs, p.question, p.cohorts)
         except AnalysisError as exc:
             return not_computed(ctx, "Sensor baselines", str(exc), self.outputs)
         title = f"Sensor baselines: cohorts of {data.question}"
@@ -457,7 +459,7 @@ class DescribeDrift(Step):
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: OverviewParams = self.params  # type: ignore[assignment]
         try:
-            data = cohort_data(inputs, p)
+            data = cohort_data(inputs, p.question, p.cohorts)
         except AnalysisError as exc:
             return not_computed(ctx, "Drift of the response", str(exc), self.outputs)
         title = f"Drift of the response: cohorts of {data.question}"
@@ -598,7 +600,7 @@ class DescribeStructure(Step):
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         p: StructureParams = self.params  # type: ignore[assignment]
         try:
-            data = cohort_data(inputs, p)
+            data = cohort_data(inputs, p.question, p.cohorts)
         except AnalysisError as exc:
             return not_computed(ctx, "Structure of the curves", str(exc), self.outputs)
         title = f"Structure of the curves: cohorts of {data.question}"

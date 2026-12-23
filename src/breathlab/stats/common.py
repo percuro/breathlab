@@ -6,6 +6,7 @@ Nothing is imported from those packages here, so that all of them can use this m
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 from statsmodels.stats.multitest import multipletests
 
 # Multiple-testing corrections (statsmodels names): bh / by control the false discovery
@@ -57,3 +58,20 @@ def permutation_p(observed: float, permuted: np.ndarray) -> float:
     if np.isnan(observed):
         return np.nan
     return float((1 + at_least_observed(observed, permuted)) / (1 + len(permuted)))
+
+
+def person_values(frame: pd.DataFrame, groups: pd.Series) -> pd.DataFrame:
+    """One row per person: mean of numeric columns, first value of the others."""
+    numeric = frame.select_dtypes(include="number")
+    other = frame.drop(columns=numeric.columns)
+    parts = [numeric.groupby(groups).mean()]  # by block: fast with thousands of columns
+    if not other.empty:
+        parts.append(other.groupby(groups).first())
+    return pd.concat(parts, axis=1)[list(frame.columns)]
+
+
+def standardised_difference(difference: float, var_a: float, var_b: float) -> float:
+    """The difference over the root of the mean of the two variances; NaN when that is
+    not above 0."""
+    pooled = np.sqrt((var_a + var_b) / 2)
+    return float(difference / pooled) if pooled > 0 else np.nan

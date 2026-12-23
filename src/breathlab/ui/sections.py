@@ -15,7 +15,8 @@ from breathlab.report.explain import EXPLAIN
 from breathlab.ui import theme
 
 
-def _num(value: Any, digits: int = 2) -> str:
+def number_text(value: Any, digits: int = 2) -> str:
+    """A number of the summary on screen ("?" when it is missing or NaN)."""
     if not isinstance(value, int | float) or value != value:
         return "?"
     return f"{value:.{digits}f}"
@@ -23,10 +24,10 @@ def _num(value: Any, digits: int = 2) -> str:
 
 def interval_text(level: Any, low: Any, high: Any) -> str:
     """An interval on screen; ``level`` None (runs before 0.3.0): 0.95."""
-    if _num(low) == "?" and _num(high) == "?":
+    if number_text(low) == "?" and number_text(high) == "?":
         return tr("no interval")
     percent = round(100 * (level or 0.95))
-    return tr("{level} % CI {lo} to {hi}", level=percent, lo=_num(low), hi=_num(high))
+    return tr("{level} % CI {lo} to {hi}", level=percent, lo=number_text(low), hi=number_text(high))
 
 
 SCREEN_LABELS = {
@@ -50,14 +51,14 @@ def quality_section(
             qc = quality.get("qc_samples")
             if qc:
                 theme.stat(
-                    _num(qc.get("median_rsd"), 1) + " %",
+                    number_text(qc.get("median_rsd"), 1) + " %",
                     tr("median RSD of the features in the QC samples"),
                     sub=tr("{n} QC samples", n=qc.get("qc", "?")),
                     warn=bool(qc.get("few_qc")),
                     explanation=EXPLAIN["qc_precision"],
                 )
                 theme.stat(
-                    _num(qc.get("median_d_ratio"), 1) + " %",
+                    number_text(qc.get("median_d_ratio"), 1) + " %",
                     tr("median D-ratio (technical / total spread)"),
                     explanation=EXPLAIN["qc_precision"],
                 )
@@ -161,7 +162,7 @@ def further_section(further: dict[str, Any]) -> None:
                                 "{model} vs {reference}: AUC difference {d} ({ci})",
                                 model=item.get("model"),
                                 reference=item.get("primary_model"),
-                                d=_num(item.get("auc_difference")),
+                                d=number_text(item.get("auc_difference")),
                                 ci=interval_text(
                                     item.get("level"), item.get("ci_low"), item.get("ci_high")
                                 ),
@@ -184,8 +185,8 @@ def further_section(further: dict[str, Any]) -> None:
                                 "{model} vs {reference} at risk {t}: {d} ({ci})",
                                 model=row.get("model"),
                                 reference=row.get("primary_model"),
-                                t=_num(row.get("threshold")),
-                                d=_num(row.get("difference"), 3),
+                                t=number_text(row.get("threshold")),
+                                d=number_text(row.get("difference"), 3),
                                 ci=interval_text(
                                     row.get("level"), row.get("ci_low"), row.get("ci_high")
                                 ),
@@ -206,7 +207,7 @@ def further_section(further: dict[str, Any]) -> None:
             selection = further.get("selection")
             if selection:
                 theme.stat(
-                    _num(selection.get("stability")),
+                    number_text(selection.get("stability")),
                     tr("stability of the selected features"),
                     sub=interval_text(
                         None, selection.get("stability_low"), selection.get("stability_high")
@@ -216,12 +217,12 @@ def further_section(further: dict[str, Any]) -> None:
             iecv = further.get("internal_external")
             if iecv:
                 theme.stat(
-                    _num(iecv.get("auc_median")),
+                    number_text(iecv.get("auc_median")),
                     tr("median AUC with one {field} left out in turn", field=iecv.get("field")),
                     sub=tr(
                         "range {lo} to {hi} over {n} clusters",
-                        lo=_num(iecv.get("auc_min")),
-                        hi=_num(iecv.get("auc_max")),
+                        lo=number_text(iecv.get("auc_min")),
+                        hi=number_text(iecv.get("auc_max")),
                         n=iecv.get("clusters_with_auc", "?"),
                     ),
                     explanation=EXPLAIN["internal_external"],
@@ -266,7 +267,7 @@ def _annotation(found: dict[str, Any]) -> None:
                     "{feature}: {candidate} (similarity {score})",
                     feature=row.get("feature"),
                     candidate=row.get("candidate"),
-                    score=_num(row.get("score")),
+                    score=number_text(row.get("score")),
                 )
             ).classes("bl-mono")
         notes = [

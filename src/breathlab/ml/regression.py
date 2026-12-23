@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from breathlab.ml.cv import CVResult, regression_scores
+from breathlab.ml.cv import CVResult, mean_over_repeats, regression_scores
 from breathlab.ml.evaluate import subject_bootstrap_ci
 
 MEASURES = ("r2", "rmse", "mae", "citl", "slope")
@@ -15,18 +15,14 @@ MEASURES = ("r2", "rmse", "mae", "citl", "slope")
 def oof_predictions(result: CVResult) -> pd.DataFrame:
     """Per evaluation unit: row id, person, value and the out-of-fold prediction
     averaged over the outer repeats."""
-    n = len(result.row_ids)
-    total, count = np.zeros(n), np.zeros(n)
-    for fold in result.folds:
-        total[fold["test_idx"]] += fold["y_pred"]
-        count[fold["test_idx"]] += 1
+    pred, count = mean_over_repeats(result, "y_pred")
     used = count > 0
     return pd.DataFrame(
         {
             "row_id": np.asarray(result.row_ids)[used],
             "group": np.asarray(result.groups)[used],
             "y_true": np.asarray(result.y, float)[used],
-            "oof_pred": total[used] / count[used],
+            "oof_pred": pred[used],
         }
     )
 

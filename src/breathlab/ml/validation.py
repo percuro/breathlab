@@ -71,6 +71,7 @@ from breathlab.qc.steps import DriftParams, json_rows, table_of
 from breathlab.references import Evidence, cite
 from breathlab.results import FigureRef, Table, json_number
 from breathlab.stats import tests as st
+from breathlab.stats.common import person_values, standardised_difference
 
 # Rule of thumb for an external validation: at least 100 events and 100 non-events
 # (vergouwe2005; collins2016: a minimum of 100 events, ideally 200; both abstracts seen
@@ -820,18 +821,6 @@ class EvalValidation(Step):
 
 
 # --- case mix -------------------------------------------------------------------------
-def _per_person(rows: pd.DataFrame, groups: pd.Series, columns: list[str]) -> pd.DataFrame:
-    """One value per person: mean of numeric columns, first value otherwise."""
-    out = {}
-    for column in columns:
-        values = rows[column]
-        if pd.api.types.is_numeric_dtype(values) and not pd.api.types.is_bool_dtype(values):
-            out[column] = values.groupby(groups).mean()
-        else:
-            out[column] = values.groupby(groups).first()
-    return pd.DataFrame(out)
-
-
 def _describe(values: pd.Series) -> dict[str, Any] | None:
     """Aggregate of one characteristic over persons; None for identifier-like columns
     (a distinct value for every person - never stored or shown)."""
@@ -881,7 +870,7 @@ def casemix_summary(
     columns = [
         c for c in columns if c not in within_subject_varying(data.rows, data.groups, columns)
     ]
-    persons = _per_person(data.rows, data.groups, columns)
+    persons = person_values(data.rows[columns], data.groups)
     variables = {c: d for c in columns if (d := _describe(persons[c])) is not None}
     if probabilistic:
         p = np.clip(scores, 1e-6, 1 - 1e-6)
@@ -911,8 +900,8 @@ def _sd_text(summary: dict[str, Any]) -> str:
 
 
 def _smd(dev: dict[str, Any], val: dict[str, Any]) -> float:
-    pooled = np.sqrt(((dev["sd"] or np.nan) ** 2 + (val["sd"] or np.nan) ** 2) / 2)
-    return float((val["mean"] - dev["mean"]) / pooled) if pooled > 0 else np.nan
+    var_dev, var_val = ((s["sd"] or np.nan) ** 2 for s in (dev, val))
+    return standardised_difference(val["mean"] - dev["mean"], var_dev, var_val)
 
 
 def casemix_table(dev: dict[str, Any], val: dict[str, Any]) -> tuple[pd.DataFrame, list[str]]:

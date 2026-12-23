@@ -7,7 +7,14 @@ import pandas as pd
 import pytest
 from statsmodels.stats.multitest import multipletests
 
-from breathlab.stats.common import CORRECTIONS, adjust_p, at_least_observed, permutation_p
+from breathlab.stats.common import (
+    CORRECTIONS,
+    adjust_p,
+    at_least_observed,
+    permutation_p,
+    person_values,
+    standardised_difference,
+)
 
 
 @pytest.mark.parametrize("correction", CORRECTIONS)
@@ -52,3 +59,23 @@ def test_screens_with_a_missing_value_adjust_the_other_features() -> None:
     labels = pd.Series(list("xyz") * 8)
     q = kruskal_screen(X, labels).set_index("feature")["q"]
     assert q.drop("d").notna().all()
+
+
+def test_one_row_per_person_averages_numbers_and_takes_the_first_of_the_rest() -> None:
+    frame = pd.DataFrame(
+        {
+            "text": [None, "a", "b"],
+            "number": [1.0, 3.0, np.nan],
+            "flag": [True, False, False],
+        }
+    )
+    out = person_values(frame, pd.Series(["p", "p", "q"]))
+    assert list(out.columns) == ["text", "number", "flag"] and list(out.index) == ["p", "q"]
+    assert out.loc["p"].tolist() == ["a", 2.0, True]
+    assert out.loc["q", "text"] == "b" and np.isnan(out.loc["q", "number"])
+
+
+def test_standardised_difference() -> None:
+    assert standardised_difference(3.0, 1.0, 7.0) == pytest.approx(1.5)
+    assert np.isnan(standardised_difference(1.0, 0.0, 0.0))
+    assert np.isnan(standardised_difference(1.0, np.nan, 1.0))

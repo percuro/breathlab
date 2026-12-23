@@ -40,10 +40,6 @@ def _steps(resolved: dict[str, Any]) -> list[dict[str, Any]]:
     return [s for s in (resolved.get("pipeline") or {}).get("steps") or [] if isinstance(s, dict)]
 
 
-def _find(steps: list[dict[str, Any]], step_id: str) -> dict[str, Any] | None:
-    return next((s for s in steps if s.get("id") == step_id), None)
-
-
 def base_dir(run_dir: Path) -> Path:
     """The folder the run's relative paths are read against (``runs.source_of``)."""
     from breathlab.runs import source_of
@@ -77,7 +73,7 @@ def _setup(resolved: dict[str, Any], base: Path) -> tuple[addons.Facts, addons.C
     from breathlab.pipeline.executor import derive_seed
     from breathlab.pipeline.graph import compile_pipeline
 
-    cv = _find(_steps(resolved), "cv")
+    cv = addons.find_step(_steps(resolved), "cv")
     if cv is None:
         return None
     config = config_from_resolved(copy.deepcopy(resolved), base).config
@@ -149,7 +145,7 @@ def extend(
         built = addons._models(context, facts, {"which": models})
         blocks = [b for b in built if b.get("step") == "model.nested_cv"]
         items += blocks
-        compare = _find(steps, addons._x("compare"))
+        compare = addons.find_step(steps, addons._x("compare"))
         if compare is None:
             items += [b for b in built if b.get("step") == "compare.models"]
         else:  # the earlier comparison takes the new blocks as well (same rows, paired)

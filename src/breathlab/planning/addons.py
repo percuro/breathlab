@@ -1119,7 +1119,7 @@ def _overrides(state: Any) -> list[dict[str, Any]]:
     return [s for s in pipeline.get("steps") or [] if isinstance(s, dict)]
 
 
-def _find(steps: list[dict[str, Any]], step_id: str) -> dict[str, Any] | None:
+def find_step(steps: list[dict[str, Any]], step_id: str) -> dict[str, Any] | None:
     return next((s for s in steps if s.get("id") == step_id), None)
 
 
@@ -1142,12 +1142,12 @@ def current(state: Any) -> dict[str, dict[str, Any]]:
     """The packages switched on and their inputs, read back from the overrides."""
     steps = _overrides(state)
     out: dict[str, dict[str, Any]] = {}
-    cv = _find(steps, "cv") or {}
+    cv = find_step(steps, "cv") or {}
     if (cv.get("params") or {}).get("calibration") == "sigmoid":
         out["calibration"] = {}
     if any(c.get("id") == _x("impute") for c in cv.get("steps") or []):
         out["missing"] = {}
-    univariate = (_find(steps, "univariate") or {}).get("params") or {}
+    univariate = (find_step(steps, "univariate") or {}).get("params") or {}
     if univariate.get("parametric"):
         out["effects"] = {"equivalence": univariate.get("equivalence")}
     params = {s["id"]: s.get("params") or {} for s in steps}
@@ -1157,7 +1157,7 @@ def current(state: Any) -> dict[str, dict[str, Any]]:
         if which is not None:
             out["models"]["which"] = which
     if _x("compare_cnn") in params:
-        cnn = _find(steps, _x("cv_cnn")) or {}
+        cnn = find_step(steps, _x("cv_cnn")) or {}
         child = next((c for c in cnn.get("steps") or [] if c.get("id") == _x("cv_cnn_cnn")), {})
         net = child.get("params") or {}
         # the quick check's own values (they come with a fixed grid) are not the user's
@@ -1231,7 +1231,7 @@ def _strip(state: Any) -> None:
 
 def _merge(steps: list[dict[str, Any]], item: dict[str, Any]) -> None:
     """Add one override; an override of an existing id is merged (params, children)."""
-    existing = _find(steps, item["id"])
+    existing = find_step(steps, item["id"])
     if existing is None:
         steps.append(item)
         return

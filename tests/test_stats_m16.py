@@ -309,6 +309,18 @@ def test_univariate_screen_with_parametric_effects_and_equivalence(tmp_path: Pat
     )
 
 
+def test_no_welch_test_without_variance_within_the_groups() -> None:
+    from breathlab.stats.tests import parametric_screen
+
+    y = pd.Series([1, 1, 1, 0, 0, 0])
+    X = pd.DataFrame(
+        {"split": [2.0] * 3 + [1.0] * 3, "constant": [1.0] * 6, "varying": [5, 6, 7, 1, 2, 3.0]}
+    )
+    out = parametric_screen(X, y).set_index("feature")
+    assert np.isnan(out.loc["split", ["p_welch", "q_welch"]].astype(float)).all()
+    assert out.loc["constant", "p_welch"] == 1.0 and out.loc["varying", "q_welch"] < 0.05
+
+
 # --- part C: covariate-adjusted model per feature ----------------------------------------
 def test_adjusted_screen_without_moderation_equals_ols() -> None:
     import statsmodels.api as sm
