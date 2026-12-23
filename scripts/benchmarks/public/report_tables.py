@@ -29,15 +29,7 @@ REGISTER = Path(__file__).with_name("register.json")
 RESULTS = checks.DATA / "results"
 
 # comparison -> number of the limitation in section 5 of the report
-NOTES = {
-    "nist_SmLs07": 1, "nist_SmLs08": 1, "nist_Filip": 2, "plant_growth": 3,
-    "golub_constant": 4, "sacurine_constant.adjusted": 4, "khan_q0.5": 5, "khan_q0.9": 5,
-    "khan_q0.99": 5, "dyestuff": 6, "dyestuff_shifted": 6, "wdbc.compare": 7,
-    "gaschrom_align": 8, "andi_lcms_ko15_chromatogram": 9, "andi_lcms_wt15_chromatogram": 9,
-    "DeLong interval of the AUC": 10,
-}  # fmt: skip
-# seen in the whole runs, but not as a deviation: an interval that is not there
-STEP_NOTES = {"eval.regression": 11, "eval.auc": 11}
+NOTES = {"nist_SmLs07": 1, "nist_SmLs08": 1, "nist_Filip": 2, "Hodges-Lehmann interval": 3}
 
 # step -> comparisons (level B and A) and simulations (level C) that cover its numbers
 EVIDENCE: dict[str, tuple[list[str], list[str]]] = {
@@ -265,7 +257,6 @@ def steps_of(
         chance = matching(list(expected), simulations)
         notes = {NOTES[n] for n in names if not agrees[n]}
         notes |= {NOTES[n] for n in chance if not expected[n]}
-        notes |= {STEP_NOTES[step]} if step in STEP_NOTES else set()
         used = whole["function"].str.split(", ").explode()
         missing = {whole.loc[i, "check"] for i in used.index[used == step]} - set(names)
         if missing:

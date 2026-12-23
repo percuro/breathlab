@@ -2,23 +2,23 @@
 
 Does breathlab compute what its methods promise? Here its results on openly available
 data sets are compared with certified or published numbers and with other software. State:
-breathlab 0.2.0, 2026-12-23. Only public data were used. A script writes the tables from the
-results (section 8); no result in them was typed by hand.
+breathlab 0.3.0, 2026-12-23. Only public data were used. A script writes the tables in
+sections 1, 3, 4, 7 and 8 from the results (section 9).
 
-This report covers comparisons with public data and simulations. It is not a list of all
-known faults: a review of the code at the same time found further points in less common
-situations, which are not listed here. What was not compared is named in section 6.2.
+The first comparison, with version 0.2.0, found errors. They are corrected in 0.3.0;
+**section 6 lists them and says whose older results are affected.** What was not compared is
+named in section 7.2.
 
 ## 1. Result
 
 <!-- begin summary -->
 | Level | Comparisons | Agree | Deviate |
 |---|---|---|---|
-| Single functions against a target | 86 | 73 | 13 |
-| Numbers of whole runs | 46 | 44 | 2 |
+| Single functions against a target | 89 | 86 | 3 |
+| Numbers of whole runs | 46 | 46 | 0 |
 | Simulations | 29 | 28 | 1 |
 
-20 of the 86 targets of single functions are certified (15) or published (5); the others were computed with R or with own code that uses nothing of breathlab. 49 of the 93 registered steps are covered, 38 of them without a limitation in section 5.
+20 of the 89 targets of single functions are certified (15) or published (5); the others were computed with R or with own code that uses nothing of breathlab. 49 of the 93 registered steps are covered, 46 of them without a limitation in section 5.
 <!-- end summary -->
 
 - **Group comparisons, associations, repeated measurements, evaluation of models**: the
@@ -26,11 +26,9 @@ situations, which are not listed here. What was not compared is named in section
 - **Nested cross-validation**: the prediction for every single person agrees with a second
   program written independently, for five kinds of models on five data sets. A leak between
   training and test data was not found.
-- **Eleven limitations** were found; section 5 describes each with its size and says who is
-  affected. These matter most for reported results: the moderated t-test when the table
-  holds a constant feature (5.4), shrunken centroids with groups of unequal size (5.5), the
-  DeLong interval in small groups (5.10) and missing intervals for more than two classes
-  and for continuous outcomes (5.11).
+- **Three limitations** remain: two with numbers made to be hard, and an interval that is
+  wider than necessary in very small groups (section 5).
+- **Errors of version 0.2.0** were found this way and are corrected (section 6).
 
 ## 2. How it was checked
 
@@ -87,18 +85,21 @@ Targets and rules were committed before the comparison. Later changes, all of th
 - *Partial correlation in the sacurine run*: the R script did not rank the covariate, which
   a partial Spearman correlation requires; the R script was corrected.
 - *netCDF files of faahKO*: the first own decoding cut the scans at a stored count that is
-  wrong in these files (5.9); corrected.
+  wrong in these files (section 6); corrected.
 - *Added after first results, to find the cause of a deviation*: PlantGrowth, Dyestuff plus
   100000, SmLs07 and SmLs08 as stored in double precision.
 - *Added for more coverage*, target always committed first: Pontius, Filip, the areas and
   bins of GC-MS and MS files, the published retention indices, the documented GC-MS file.
+- *Added for 0.3.0*, target always committed first: the DeLong interval on the logit scale
+  (pROC's variance, transformed in R). The runs on sonar and Golub ask for the plain interval
+  (`interval: wald`), the other runs have the new default.
 
 No deviation was removed by widening a rule.
 
 ### 2.5 Counter-check
 
 A comparison that cannot fail proves nothing. Every target was moved by a little more than
-its accepted deviation; every one of these changes was noticed (267 of 267 for the single
+its accepted deviation; every one of these changes was noticed (287 of 287 for the single
 functions, 199 of 199 for the whole runs). In the simulations a leak was built in twice on
 purpose; the AUC rose from 0.5 to 0.92 and 0.99.
 
@@ -131,7 +132,7 @@ The last column names the limitation in section 5 when a result deviates.
 | PERMANOVA and PERMDISP, braycurtis | vegan lichen pastures, 24 sites | computed: R vegan adonis2, betadisper(type = "centroid") | 27 | < 1e-12 | relative 1e-06 | agrees |
 | PERMANOVA permutation p-value | vegan dune meadow, 20 sites | computed: R vegan adonis2, 9999 permutations | 1 | 8.0e-04 | absolute 0.003 | agrees |
 | Hodges-Lehmann shift with its interval | Hollander & Wolfe, permeability (10 and 5 values) | computed: R wilcox.test (exact interval) | 3 | < 1e-12 | relative 1e-06 | agrees |
-| Hodges-Lehmann shift with its interval | PlantGrowth, control and treatment 2 (10 and 10 plants) | computed: R wilcox.test (exact interval) | 3 | 5.0e-01 | relative 1e-06 | **deviates**, 5.3 |
+| Hodges-Lehmann shift with its interval | PlantGrowth, control and treatment 2 (10 and 10 plants) | computed: R wilcox.test (exact interval) | 3 | < 1e-12 | relative 1e-06 | agrees |
 | Mann-Whitney U with ties | airquality, ozone in May and August | computed: R wilcox.test(exact = FALSE) | 2 | < 1e-12 | relative 1e-06 | agrees |
 | Kruskal-Wallis test | airquality, ozone in five months | computed: R kruskal.test | 3 | < 1e-12 | relative 1e-06 | agrees |
 | Dunn's test, Holm-adjusted | airquality, ozone in five months (10 pairs) | computed: R dunn.test | 30 | < 1e-12 | relative 1e-06 | agrees |
@@ -140,7 +141,7 @@ The last column names the limitation in section 5 when a result deviates.
 | Fisher's exact test | Fisher, convictions of twins (30 persons) | computed: R fisher.test | 1 | < 1e-12 | relative 1e-06 | agrees |
 | Moderated t-test | Golub leukaemia (38 patients, 3051 genes) | computed: R limma lmFit, eBayes | 109 | < 1e-12 | relative 1e-06 | agrees |
 | Moderated t-test, twelve features | Golub leukaemia, first 12 genes | computed: R limma lmFit, eBayes | 15 | < 1e-12 | relative 1e-06 | agrees |
-| Moderated t-test, one constant feature | Golub leukaemia plus one constant column | computed: R limma lmFit, eBayes | 2 | 6.8e-01 | relative 1e-06 | **deviates**, 5.4 |
+| Moderated t-test, one constant feature | Golub leukaemia plus one constant column | computed: R limma lmFit, eBayes | 2 | < 1e-12 | relative 1e-06 | agrees |
 | Moderated t-test with two covariates | sacurine (183 persons, 109 urinary metabolites): sex, adjusted for age and BMI | computed: R limma lmFit, eBayes | 69 | < 1e-12 | relative 1e-06 | agrees |
 | Mann-Whitney U of all features, BH-adjusted | sacurine (183 persons, 109 urinary metabolites): sex | computed: R wilcox.test(exact = FALSE), p.adjust | 219 | < 1e-12 | relative 1e-06 | agrees |
 <!-- end functions: Group differences -->
@@ -160,13 +161,13 @@ The last column names the limitation in section 5 when a result deviates.
 <!-- begin functions: Repeated measurements -->
 | Method | Data | Target | Values | Largest deviation | Accepted | Result |
 |---|---|---|---|---|---|---|
-| Mixed model, random intercept | lme4 sleepstudy (18 persons, 180 rows) | computed: R lmerTest (REML, Satterthwaite) | 6 | 1.3e-06 | relative 0.001 | agrees |
-| Mixed model, unbalanced | lme4 sleepstudy, every seventh row left out | computed: R lmerTest (REML, Satterthwaite) | 6 | 2.3e-06 | relative 0.001 | agrees |
-| Mixed model, intercept only | lme4 Dyestuff (6 batches x 5) | computed: R lmerTest (REML, Satterthwaite) | 6 | 3.0e-03 | relative 0.001 | **deviates**, 5.6 |
+| Mixed model, random intercept | lme4 sleepstudy (18 persons, 180 rows) | computed: R lmerTest (REML, Satterthwaite) | 6 | 1.8e-07 | relative 0.001 | agrees |
+| Mixed model, unbalanced | lme4 sleepstudy, every seventh row left out | computed: R lmerTest (REML, Satterthwaite) | 6 | 7.5e-08 | relative 0.001 | agrees |
+| Mixed model, intercept only | lme4 Dyestuff (6 batches x 5) | computed: R lmerTest (REML, Satterthwaite) | 6 | 1.2e-07 | relative 0.001 | agrees |
 | Mixed model, intercept only | lme4 Dyestuff2 (6 batches x 5, variance between batches 0) | computed: R lmerTest (REML, Satterthwaite) | 6 | 2.0e-11 | relative 0.001 | agrees |
-| Mixed model, values far from zero | lme4 Dyestuff plus 100000 (standard error, variances and df do not change) | computed: R lmerTest (REML, Satterthwaite) | 4 | 3.4e-01 | relative 0.001 | **deviates**, 5.6 |
-| Time course: group x time | nlme Orthodont (27 children, 4 ages) | computed: R lmerTest contest | 12 | 2.9e-05 | relative 0.001 | agrees |
-| Time course, unbalanced | nlme Orthodont, every ninth row left out | computed: R lmerTest contest | 12 | 3.4e-05 | relative 0.001 | agrees |
+| Mixed model, values far from zero | lme4 Dyestuff plus 100000 (standard error, variances and df do not change) | computed: R lmerTest (REML, Satterthwaite) | 4 | 1.2e-07 | relative 0.001 | agrees |
+| Time course: group x time | nlme Orthodont (27 children, 4 ages) | computed: R lmerTest contest | 12 | 3.9e-07 | relative 0.001 | agrees |
+| Time course, unbalanced | nlme Orthodont, every ninth row left out | computed: R lmerTest contest | 12 | 6.1e-07 | relative 0.001 | agrees |
 | Paired Hodges-Lehmann shift | Hollander & Wolfe, depression scale (9 patients) | computed: R wilcox.test (exact interval) | 3 | < 1e-12 | relative 1e-06 | agrees |
 | Wilcoxon signed-rank test | Hollander & Wolfe, depression scale (9 patients) | computed: R wilcox.test (exact) | 1 | < 1e-12 | relative 1e-06 | agrees |
 | Friedman test with Kendall's W | Hollander & Wolfe, rounding first base (22 runners) | computed: R friedman.test | 2 | < 1e-12 | relative 1e-06 | agrees |
@@ -179,16 +180,19 @@ The last column names the limitation in section 5 when a result deviates.
 |---|---|---|---|---|---|---|
 | R², slope and mean error of a regression | NIST Norris (ozone monitors, 36 rows) | certified: NIST StRD, certified values | 3 | 13.7 digits | at least 6 digits | agrees |
 | AUC with the DeLong interval | pROC aSAH (113 patients, outcome after haemorrhage), s100b | computed: R pROC (DeLong) | 4 | < 1e-12 | relative 1e-06 | agrees |
+| DeLong interval of the AUC on the logit scale | pROC aSAH (113 patients, outcome after haemorrhage), s100b | computed: variance from R pROC (DeLong), transformed in R | 2 | < 1e-12 | relative 1e-06 | agrees |
 | AUC with the DeLong interval | pROC aSAH (113 patients, outcome after haemorrhage), ndka | computed: R pROC (DeLong) | 4 | < 1e-12 | relative 1e-06 | agrees |
+| DeLong interval of the AUC on the logit scale | pROC aSAH (113 patients, outcome after haemorrhage), ndka | computed: variance from R pROC (DeLong), transformed in R | 2 | < 1e-12 | relative 1e-06 | agrees |
 | AUC with the DeLong interval | pROC aSAH (113 patients, outcome after haemorrhage), wfns | computed: R pROC (DeLong) | 4 | < 1e-12 | relative 1e-06 | agrees |
+| DeLong interval of the AUC on the logit scale | pROC aSAH (113 patients, outcome after haemorrhage), wfns | computed: variance from R pROC (DeLong), transformed in R | 2 | < 1e-12 | relative 1e-06 | agrees |
 | Comparison of two AUCs on the same persons | pROC aSAH (113 patients, outcome after haemorrhage), s100b and wfns | computed: R pROC roc.test (DeLong, paired) | 3 | < 1e-12 | relative 1e-06 | agrees |
 | AUC for several classes (Hand & Till) | iris (150 flowers, 3 species), LDA leave-one-out | computed: R pROC multiclass.roc | 1 | < 1e-12 | relative 1e-06 | agrees |
 | McNemar's test, mid-p | Agresti, approval ratings (1600 persons) | computed: R pbinom, dbinom | 1 | < 1e-12 | relative 1e-06 | agrees |
 | Likelihood ratios with intervals | epiR epi.tests (Scott et al. 2008, 1586 persons) | published: epiR, printed example | 5 | 3.7e-03 | equal at 2 decimals | agrees |
 | Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0 | computed: R pamr | 83 | < 1e-12 | relative 1e-06 | agrees |
-| Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0.5 | computed: R pamr | 83 | 6.1e+01 | relative 1e-06 | **deviates**, 5.5 |
-| Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0.9 | computed: R pamr | 83 | 6.6e+01 | relative 1e-06 | **deviates**, 5.5 |
-| Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0.99 | computed: R pamr | 83 | 5.7e+01 | relative 1e-06 | **deviates**, 5.5 |
+| Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0.5 | computed: R pamr | 83 | < 1e-12 | relative 1e-06 | agrees |
+| Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0.9 | computed: R pamr | 83 | < 1e-12 | relative 1e-06 | agrees |
+| Nearest shrunken centroids | Khan tumours (63 + 20 samples, 2308 genes), threshold at quantile 0.99 | computed: R pamr | 83 | < 1e-12 | relative 1e-06 | agrees |
 | PLS regression, 1 to 5 components | gasoline (60 NIR spectra, octane number) | computed: R pls plsr(scale = TRUE) | 15 | < 1e-12 | relative 1e-06 | agrees |
 | PLS regression, 1 to 5 components | yarn (28 NIR spectra, density) | computed: R pls plsr(scale = TRUE) | 12 | < 1e-12 | relative 1e-06 | agrees |
 | Decision curve | dcurves df_binary (750 patients) | computed: R dcurves dca | 14 | < 1e-12 | relative 1e-06 | agrees |
@@ -216,7 +220,7 @@ The last column names the limitation in section 5 when a result deviates.
 | Linear retention index | five alkanes, five peaks (made up) | computed: R MetaboCoreUtils indexRtime | 5 | < 1e-12 | relative 1e-06 | agrees |
 | Linear retention index | RIAssigner: 30 alkanes, two peak tables of GC-MS runs | published: RIAssigner 0.6.1, expected values of its tests | 330 | < 1e-12 | relative 1e-06 | agrees |
 | Asymmetric least squares baseline | ptw gaschrom (gas chromatogram, 5000 points) | computed: R ptw asysm | 50 | 2.2e-06 | relative 0.001 | agrees |
-| Alignment of two runs by parametric time warping | ptw gaschrom, runs 1 and 16 | computed: R ptw (correlation of the two runs before and after) | 2 | 6.0e-02 | absolute 0.02 | **deviates**, 5.8 |
+| Alignment of two runs by parametric time warping | ptw gaschrom, runs 1 and 16 | computed: R ptw (correlation of the two runs before and after) | 2 | 1.3e-02 | absolute 0.02 | agrees |
 | GC-MS areas per time cell and nominal mass | PyMassSpec gc01_0812_066.cdf | computed: own computation from the definition (reference_readers.py) | 84 | < 1e-12 | relative 1e-06 | agrees |
 | GC-MS areas of target windows | PyMassSpec gc01_0812_066.cdf | computed: own computation from the definition (reference_readers.py) | 3 | < 1e-12 | relative 1e-06 | agrees |
 | MS bins: scan normalisation, mean of the window minus background | msdata MM14.mzML | computed: own computation from the definition (reference_readers.py) | 177 | < 1e-12 | relative 1e-06 | agrees |
@@ -236,8 +240,8 @@ The last column names the limitation in section 5 when a result deviates.
 | mzML, chromatogram | msdata CEMS_10ppm.mzML | computed: own decoding of the file (reference_readers.py) | 48 | < 1e-12 | relative 1e-06 | agrees |
 | mzML, spectra | msdata CEMS_10ppm.mzML | computed: own decoding of the file (reference_readers.py) | 4 | < 1e-12 | relative 1e-06 | agrees |
 | ANDI-MS netCDF | PyMassSpec gc01_0812_066.cdf | computed: own decoding of the file (reference_readers.py) | 48 | < 1e-12 | relative 1e-06 | agrees |
-| ANDI-MS netCDF | faahKO ko15.CDF | computed: own decoding of the file (reference_readers.py) | 49 | no value | relative 1e-06 | **deviates**, 5.9 |
-| ANDI-MS netCDF | faahKO wt15.CDF | computed: own decoding of the file (reference_readers.py) | 49 | no value | relative 1e-06 | **deviates**, 5.9 |
+| ANDI-MS netCDF | faahKO ko15.CDF | computed: own decoding of the file (reference_readers.py) | 49 | < 1e-12 | relative 1e-06 | agrees |
+| ANDI-MS netCDF | faahKO wt15.CDF | computed: own decoding of the file (reference_readers.py) | 49 | < 1e-12 | relative 1e-06 | agrees |
 | ANDI-MS netCDF | PyMassSpec gc01_0812_066.cdf | published: PyMassSpec documentation, Reading ANDI GC-MS data | 38 | < 1e-12 | equal at 3 decimals | agrees |
 <!-- end functions: Reading files -->
 
@@ -256,7 +260,7 @@ Every row compares all numbers of one result table with the target; "Values" say
 | sacurine (ropls), 183 urine samples | `explain.univariate` | Mann-Whitney U, Cliff's delta, Welch's t, Hedges' g, BH | R wilcox.test, t.test, pROC, p.adjust | 1417 | < 1e-12 | relative 1e-06 | agrees |
 | sacurine (ropls), 183 urine samples | `explain.univariate` | Hodges-Lehmann shift with interval (features without ties) | R wilcox.test(exact = TRUE) | 327 | < 1e-12 | relative 1e-06 | agrees |
 | sacurine (ropls), 183 urine samples | `explain.adjusted` | moderated t-test adjusted for age and BMI | R limma | 763 | < 1e-12 | relative 0.001 | agrees |
-| sacurine with a constant feature | `explain.adjusted` | the same with one constant feature in the table | R limma | 770 | 2.5e+01 | relative 0.001 | **deviates**, 5.4 |
+| sacurine with a constant feature | `explain.adjusted` | the same with one constant feature in the table | R limma | 770 | < 1e-12 | relative 0.001 | agrees |
 | sacurine (ropls), 183 urine samples | `explain.correlation` | Spearman correlation with interval, partial correlation | R cor.test, formula of Bonett & Wright 2000 | 872 | < 1e-12 | relative 1e-06 | agrees |
 | Golub leukaemia (multtest), 38 patients | `describe.pca` | principal components | R prcomp | 2 | 2.3e-11 | relative 1e-06 | agrees |
 | Golub leukaemia (multtest), 38 patients | `describe.permanova` | PERMANOVA and PERMDISP | R vegan | 8 | < 1e-12 | relative 1e-06 | agrees |
@@ -267,23 +271,23 @@ Every row compares all numbers of one result table with the target; "Values" say
 | Khan tumours (ISLR2), 83 samples | `eval.classification` | sensitivity and precision per class | R prop.test | 40 | < 1e-12 | relative 1e-06 | agrees |
 | Khan tumours (ISLR2), 83 samples | `explain.kruskal` | Kruskal-Wallis test, epsilon squared, BH | R kruskal.test | 18464 | < 1e-12 | relative 1e-06 | agrees |
 | Khan tumours (ISLR2), 83 samples | `explain.kruskal` | Dunn's test with Holm | R, formula of Dunn 1964 with ties | 21654 | < 1e-12 | relative 1e-06 | agrees |
-| Orthodont (nlme), 27 children | `explain.mixed` | mixed model group x time, Satterthwaite | R lmerTest | 51 | 5.9e-04 | relative 0.001 | agrees |
-| sleepstudy (lme4), 18 drivers | `explain.mixed` | mixed model of two conditions, Satterthwaite | R lmerTest | 16 | 1.5e-04 | relative 0.001 | agrees |
+| Orthodont (nlme), 27 children | `explain.mixed` | mixed model group x time, Satterthwaite | R lmerTest | 51 | 1.6e-07 | relative 0.001 | agrees |
+| sleepstudy (lme4), 18 drivers | `explain.mixed` | mixed model of two conditions, Satterthwaite | R lmerTest | 16 | 1.2e-07 | relative 0.001 | agrees |
 | sleepstudy (lme4), 18 drivers | `explain.within` | paired Wilcoxon test with Hodges-Lehmann interval | R wilcox.test(exact = TRUE) | 14 | < 1e-12 | relative 1e-06 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `model.nested_cv` | nested cross-validation, discriminant analysis: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 1138 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `model.nested_cv` | nested cross-validation, random forest: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 1138 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `model.nested_cv` | nested cross-validation, support vector machine: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 1138 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `model.nested_cv` | nested cross-validation, elastic net: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 1138 | < 1e-12 | absolute 1e-08 | agrees |
-| UCI breast cancer Wisconsin, 569 patients | `eval.auc` | pooled AUC with DeLong interval | R pROC | 3 | < 1e-12 | relative 1e-06 | agrees |
+| UCI breast cancer Wisconsin, 569 patients | `eval.auc` | pooled AUC with DeLong interval, logit scale | R pROC | 3 | < 1e-12 | relative 1e-06 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `eval.classification` | sensitivity, specificity, predictive values, likelihood ratios with intervals | R prop.test (Wilson), formula of Simel 1991 | 35 | < 1e-12 | relative 1e-06 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `eval.calibration` | calibration intercept and slope, Brier score | R glm | 3 | 8.4e-10 | relative 0.001 | agrees |
 | UCI breast cancer Wisconsin, 569 patients | `eval.decision_curve` | net benefit | R dcurves | 38 | < 1e-12 | relative 1e-06 | agrees |
-| UCI breast cancer Wisconsin, 569 patients | `compare.models` | paired DeLong test, McNemar mid-p | R pROC, pbinom | 24 | 2.1e-01 | relative 1e-06 | **deviates**, 5.7 |
+| UCI breast cancer Wisconsin, 569 patients | `compare.models` | paired DeLong test, McNemar mid-p | R pROC, pbinom | 24 | < 1e-12 | relative 1e-06 | agrees |
 | UCI sonar, 208 objects | `model.nested_cv` | nested cross-validation, discriminant analysis: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 416 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI sonar, 208 objects | `model.nested_cv` | nested cross-validation, random forest: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 416 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI sonar, 208 objects | `model.nested_cv` | nested cross-validation, support vector machine: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 416 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI sonar, 208 objects | `model.nested_cv` | nested cross-validation, elastic net: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 416 | < 1e-12 | absolute 1e-08 | agrees |
-| UCI sonar, 208 objects | `eval.auc` | pooled AUC with DeLong interval | R pROC | 3 | < 1e-12 | relative 1e-06 | agrees |
+| UCI sonar, 208 objects | `eval.auc` | pooled AUC with DeLong interval, plain | R pROC | 3 | < 1e-12 | relative 1e-06 | agrees |
 | UCI sonar, 208 objects | `eval.classification` | sensitivity, specificity, predictive values, likelihood ratios with intervals | R prop.test (Wilson), formula of Simel 1991 | 35 | < 1e-12 | relative 1e-06 | agrees |
 | UCI sonar, 208 objects | `eval.calibration` | calibration intercept and slope, Brier score | R glm | 3 | < 1e-12 | relative 0.001 | agrees |
 | UCI sonar, 208 objects | `eval.decision_curve` | net benefit | R dcurves | 38 | < 1e-12 | relative 1e-06 | agrees |
@@ -291,7 +295,7 @@ Every row compares all numbers of one result table with the target; "Values" say
 | gasoline (pls), 60 spectra | `model.nested_cv` | nested cross-validation, partial least squares: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 120 | < 1e-12 | absolute 1e-08 | agrees |
 | gasoline (pls), 60 spectra | `eval.regression` | R2, RMSE, MAE, calibration of a predicted value | R lm | 5 | < 1e-12 | relative 1e-06 | agrees |
 | UCI gas sensor drift, batches 1 to 3 | `model.nested_cv` | nested cross-validation, discriminant analysis: prediction of every person | scikit-learn, own nested cross-validation (reference_cv.py) | 3082 | < 1e-12 | absolute 1e-08 | agrees |
-| UCI gas sensor drift, batches 1 to 3 | `eval.auc` | pooled AUC with DeLong interval | R pROC | 3 | < 1e-12 | relative 1e-06 | agrees |
+| UCI gas sensor drift, batches 1 to 3 | `eval.auc` | pooled AUC with DeLong interval, logit scale | R pROC | 3 | < 1e-12 | relative 1e-06 | agrees |
 | UCI gas sensor drift, batches 1 to 3 | `eval.internal_external` | every batch left out in turn | scikit-learn (reference_cv.py), R pROC, glm | 24 | 1.8e-08 | relative 0.001 | agrees |
 | UCI gas sensor drift, batches 4 and 5 | `model.freeze`, `model.apply` | frozen model applied to later data | scikit-learn, own nested cross-validation (reference_cv.py) | 350 | < 1e-12 | absolute 1e-08 | agrees |
 | UCI gas sensor drift, batches 4 and 5 | `eval.validation` | AUC, calibration-in-the-large, O/E, Brier score | R pROC, glm | 5 | < 1e-12 | relative 0.001 | agrees |
@@ -323,11 +327,11 @@ for them only the upper limit counts.
 | PERMDISP | 20 and 20 persons, 99 permutations | 4000 | 4.7 % | 3.4 % to 6.7 % | as expected |
 | paired DeLong test | 50 and 50 persons, two equally good scores | 10000 | 5.2 % | 3.8 % to 6.3 % | as expected |
 | McNemar mid-p | 100 persons, 40 % discordant | 10000 | 5.0 % | 3.8 % to 6.3 % | as expected |
-| DeLong interval of the AUC | 40 and 40 persons, AUC 0.8 | 10000 | 6.9 % | 3.8 % to 6.3 % | **outside**, 5.10 |
+| DeLong interval of the AUC | 40 and 40 persons, AUC 0.8 | 10000 | 4.6 % | 3.8 % to 6.3 % | as expected |
 | person bootstrap interval of the AUC | 40 and 40 persons with 2 rows each, AUC 0.8, 400 resamples | 4000 | 5.3 % | 3.4 % to 6.7 % | as expected |
-| Hodges-Lehmann interval | 10 and 10 persons | 40000 | 5.4 % | 4.2 % to 5.9 % | as expected |
-| Hodges-Lehmann interval | 5 and 5 persons | 40000 | 5.5 % | 4.2 % to 5.9 % | as expected |
-| Hodges-Lehmann interval, paired | 12 persons | 40000 | 5.2 % | 4.2 % to 5.9 % | as expected |
+| Hodges-Lehmann interval | 10 and 10 persons | 40000 | 4.4 % | 4.2 % to 5.9 % | as expected |
+| Hodges-Lehmann interval | 5 and 5 persons | 40000 | 3.2 % | 4.2 % to 5.9 % | **outside**, 5.3 |
+| Hodges-Lehmann interval, paired | 12 persons | 40000 | 4.2 % | 4.2 % to 5.9 % | as expected |
 | interval of Hedges' g | 15 and 25 persons, d = 0.8 | 10000 | 5.1 % | 3.8 % to 6.3 % | as expected |
 | interval of Spearman's rho | 40 persons, rho = 0.58 | 10000 | 4.3 % | 3.8 % to 6.3 % | as expected |
 | interval of the ICC, consistency | 20 persons, 3 replicates | 10000 | 4.9 % | 3.8 % to 6.3 % | as expected |
@@ -340,7 +344,7 @@ for them only the upper limit counts.
 | features chosen with all labels before the split | 40 persons, the best 20 of 2000 features of noise | 80 | 0.99 | at least 0.70 | as expected |
 <!-- end simulations -->
 
-## 5. Limitations found
+## 5. Remaining limitations
 
 Each point says what was observed, how large it is and who is affected.
 
@@ -359,76 +363,59 @@ default settings. Affected would be a model whose covariates nearly determine ea
 the message then says so. The other linear problems (Norris, Pontius, Longley, Wampler1)
 agree to at least 8 digits.
 
-### 5.3 Hodges-Lehmann shift: the interval is slightly too narrow for some group sizes
+### 5.3 Interval of the shift in very small groups: wider than necessary
 
-The interval uses a normal approximation for its rank. For 87 of the 378 combinations of
-4 to 30 persons per group the rank is one too high, and the interval ends one pairwise
-difference too early. PlantGrowth (10 and 10 plants): -0.98 to 0.04 instead of -1.00 to
-0.04. The smallest exact coverage is 94.3 % instead of at least 95 %. Within persons the
-same happens for 7 numbers of persons between 5 and 50 (6, 8, 12, 16, 17, 21, 22; smallest
-coverage 93.8 %, with 6 persons). The shift itself and the p-values agree with R.
+With 5 and 5 persons the 95 % Hodges-Lehmann interval misses the true shift in 3.2 % of the
+simulations; the range fixed before the run starts at 4.2 %. The interval can only end at one
+of the differences between two persons. Counting all orders of the ranks gives exactly 3.17 %
+for the end that is used and 5.56 % for the next one, which would be too often. `wilcox.test`
+in R makes the same choice. The interval errs on the safe side; the larger the groups, the
+smaller the steps (10 and 10 persons: 4.33 %). The range was made for methods without such
+steps; it was left as it was.
 
-### 5.4 Moderated t-test: a constant feature changes the results of all others
+## 6. Errors of 0.2.0, corrected in 0.3.0
 
-The method estimates a common variance from all features. A feature with the same value in
-every sample has a variance of zero, apart from rounding, and pulls this estimate down.
-limma protects itself against this case, breathlab does not. Golub data plus one constant
-feature: 1.72 instead of 5.33 prior degrees of freedom. Run on sacurine plus one constant
-feature: p-values of the other features change by up to 15 %, for example 0.0544 instead of
-0.0536. Without a constant feature all numbers agree with limma. Affected: `explain.adjusted`
-with moderation on a table with a feature that never varies, for example one below the
-detection limit throughout and filled with a fixed value.
+This comparison and a review of the code at the same time found errors in version 0.2.0,
+which is public. They are corrected in 0.3.0. The targets and the accepted deviations are the
+same as before, apart from the interval of the AUC (6.1). The comparisons that deviated with
+0.2.0 agree now (sections 3 and 4), except for 5.1 and 5.2.
 
-### 5.5 Shrunken centroids: classes of unequal size are shrunken differently
+**What to do with older results:** check the second column. If it fits, run the analysis
+again. The steps concerned have a new version, so 0.3.0 computes them again and takes nothing
+from the cache.
 
-The factor for the size of a class is sqrt(1/n_k + 1/n) in breathlab and sqrt(1/n_k - 1/n)
-in the R package pamr. With classes of equal size this only rescales the threshold, which
-is tuned anyway. With unequal classes it shifts the balance: large classes are shrunken more
-strongly. Khan data at three thresholds: 2030 instead of 2004, 636 instead of 604 and 86
-instead of 84 genes are kept; at the highest threshold breathlab makes 0 errors in 20 test
-samples and pamr 1. Without shrinkage the predictions are identical. Affected: `model.nsc`
-with groups of clearly unequal size. The performance estimate of the cross-validation stays
-valid, because it describes the model as it is computed.
+| Step | Affected when | What 0.2.0 did | Size |
+|---|---|---|---|
+| `eval.auc`, `eval.regression` | three or more classes, or a continuous outcome | the intervals of the person bootstrap were missing, because only resamples with exactly two outcome values were used | a continuous outcome with three different values: R² -0.23 with an interval from -2.32 to -0.17 instead of -1.35 to 0.38 |
+| `features.room_air` | empty cells in the feature table | a missing value counted against the feature, so clear breath features could be dropped | 6 of 20 values missing: AUC 0.7 instead of 1.0 |
+| `explain.adjusted` with moderation | a feature with the same value in every sample | the common variance was estimated too low, which changed the p-values of all features | sacurine: p-values up to 15 % off; Golub: 1.72 instead of 5.33 prior degrees of freedom |
+| `model.nsc` | groups of clearly unequal size | sqrt(1/n_k + 1/n) instead of sqrt(1/n_k - 1/n): large classes were shrunken too strongly | Khan: 2030, 636 and 86 genes kept instead of 2004, 604 and 84 |
+| `explain.univariate`, `explain.within` | interval of the shift (Hodges-Lehmann), small groups | the rank came from a normal approximation, the interval ended one difference too early | 87 of 378 combinations of 4 to 30 persons per group; smallest coverage 94.3 % (paired: 93.8 %) |
+| `explain.mixed` | standard deviation below about one percent of the mean | the degrees of freedom lost digits | Dyestuff plus 100000: 6.68 instead of 5 degrees of freedom |
+| `ingest.signals`, ANDI-MS files | shortened or rewritten files with old numbers of points per scan | the file was refused or, without a message, points were read twice | made-up file: 21 points instead of 12 |
+| `gcms.align`, `ims.align` | quadratic warp | the search could stop at a poor solution | ptw example: correlation with the reference 0.896, ptw reaches 0.956 |
+| `model.nested_cv`, `compare.models`, `model.freeze`, `eval.internal_external` | threshold rule `min_sensitivity` and tied scores | a threshold with fewer false alarms could be missed | breast cancer, random forest: 1 of 569 persons classified differently |
+| the same steps | threshold rule `youden` and a model that does not separate the groups in training | the threshold was infinite, every person counted as a control | noise: 15 of 72 training rounds |
+| `eval.permutation` | few persons per fold | permutations equal to the observed value except for rounding were not counted | p about 1 % of its value too small |
+| `ms.bin`, `ms.aggregate` | m/z exactly on a bin edge, width 0.01 or 0.02 | the value could fall into the bin below | 4.5 % of such values |
+| `explain.univariate` with `parametric: true` | a feature without variance within both groups | Welch's p-value was 0 | now no p-value |
+| `describe.groups` | a variable without any data in one group | it was tested, with p = 1 | now "no data" and no test |
 
-### 5.6 Mixed models: degrees of freedom drift when the mean is large against the spread
+The AUC, calibration and net benefit do not depend on the threshold. A cross-validated
+performance of `model.nsc` stays valid for the model as it was computed. A *frozen* model of
+this kind keeps the old numbers and has to be frozen again.
 
-The degrees of freedom are found with numerical derivatives; these lose digits when all
-values lie far from zero. Dyestuff (mean 1528, exact degrees of freedom 5): the p-value
-differs by 0.3 %. Dyestuff plus 100000: 6.68 instead of 5 degrees of freedom. Estimates,
-standard errors and variance components are not affected. Affected: `explain.mixed` when the
-standard deviation is less than about one percent of the mean. The usual logarithmised
-values with a spread of 0.3 or more are not affected noticeably.
+Some of these points have no public target: the first two rows, the `youden` threshold and the
+last four rows. They are tested with made-up data whose answer is known.
 
-### 5.7 Decision threshold: with tied scores not always the best one
+### 6.1 The interval of the AUC
 
-The default rule takes a threshold that finds at least 90 % of the cases with as few false
-alarms as possible. When several persons have the same score, breathlab can miss a better
-threshold. Run on the breast cancer data: with the random forest one of 569 persons is
-classified differently than with the best threshold (McNemar p 0.52 instead of 0.66).
-Affected: scores with few different values and random forests. AUC, calibration and net
-benefit do not depend on the threshold.
-
-### 5.8 Alignment of chromatograms: the optimum is not always found
-
-Parametric time warping searches the best shift step by step and can stop too early. Run 16
-of the ptw example: the correlation with the first run is 0.896 after the alignment, ptw
-reaches 0.956. Affected: `gcms.align` and `ims.align` (the same function) with a curved
-shift between runs. Compare the total ion chromatograms before and after the alignment.
-
-### 5.9 netCDF files with wrong counts are refused
-
-Two shortened files of the package faahKO still hold the number of points per scan of the
-original files. breathlab trusts these numbers and refuses the files with a message. If such
-wrong numbers do not point beyond the end of the file, points are read more than once without
-a message (seen in a file made for this purpose). Complete files, such as the GC-MS run of
-PyMassSpec, are read correctly.
-
-### 5.10 DeLong interval of the AUC: too narrow for small groups
-
-With 40 cases, 40 controls and an AUC of 0.8 the 95 % interval misses the true value in
-6.9 % of the cases. The computation is right (it agrees with pROC to 12 digits); this is a
-property of the method. A further simulation shows where it matters. "Logit scale" is the
-same variance used for log(AUC / (1 - AUC)); breathlab does not offer this interval.
+This is not an error of computation but a property of the method: the DeLong interval of
+0.2.0 agrees with pROC to 12 digits and is too narrow in small groups or with a high AUC.
+Since 0.3.0 the same variance is used on the logit scale, for log(AUC / (1 - AUC)). The table
+shows how often a 95 % interval misses the true value (20000 drawn data sets per row, 5 % is
+right). Drawn data with an AUC of exactly 1 have no interval on the logit scale; they do not
+count as a miss.
 
 <!-- begin auc interval -->
 | Cases and controls | True AUC | DeLong misses | on the logit scale |
@@ -450,21 +437,13 @@ same variance used for log(AUC / (1 - AUC)); breathlab does not offer this inter
 | 250 and 250 | 0.9 | 5.5 % | 5.1 % |
 <!-- end auc interval -->
 
-The interval of Cliff's delta is the DeLong interval on another scale. The bootstrap over
-persons, which breathlab reports beside the DeLong interval, missed the true value in 5.3 %
-(40 and 40 persons with two rows each).
+The interval of Cliff's delta (`explain.univariate`, `describe.groups`) is the same interval
+on another scale. The old one can be chosen with `interval: wald`. For an AUC of exactly 1 or
+0 there is no interval on the logit scale: the data then show no variance to compute it from.
 
-### 5.11 No bootstrap intervals beyond two classes
+## 7. Evidence per step
 
-For three or more classes (`eval.auc`) and for continuous outcomes (`eval.regression`) the
-intervals of the bootstrap over persons stay empty. The estimates themselves agree with R.
-The cause is a check that accepts only resamples with exactly two different outcome values.
-A continuous outcome with only three different values can therefore get an interval that
-rests on a small and biased part of the resamples; it should not be used.
-
-## 6. Evidence per step
-
-### 6.1 Covered steps
+### 7.1 Covered steps
 
 The numbers count the comparisons that support a step. A comparison can support several
 steps. "Covered" means the numbers named above, not every option of the step.
@@ -472,44 +451,44 @@ steps. "Covered" means the numbers named above, not every option of the step.
 <!-- begin steps -->
 | Step | Whole runs | Single functions | Simulations | Remarks |
 |---|---|---|---|---|
-| `compare.models` | 2 | 2 | 2 | limitation 5.7 |
+| `compare.models` | 2 | 2 | 2 |  |
 | `describe.groups` | 1 | 2 | - |  |
 | `describe.pca` | 2 | - | - |  |
 | `describe.permanova` | 2 | 14 | 2 | limitation 5.1 |
-| `eval.auc` | 4 | 4 | 2 | limitation 5.10; limitation 5.11 |
+| `eval.auc` | 4 | 7 | 2 |  |
 | `eval.calibration` | 2 | 1 | - |  |
 | `eval.classification` | 3 | 1 | - |  |
 | `eval.decision_curve` | 2 | 1 | - |  |
 | `eval.internal_external` | 1 | - | - |  |
 | `eval.permutation` | - | - | 1 |  |
-| `eval.regression` | 1 | 1 | - | limitation 5.11 |
+| `eval.regression` | 1 | 1 | - |  |
 | `eval.validation` | 2 | - | - |  |
-| `explain.adjusted` | 2 | 9 | 1 | limitation 5.2; limitation 5.4 |
+| `explain.adjusted` | 2 | 9 | 1 | limitation 5.2 |
 | `explain.correlation` | 1 | 3 | 3 |  |
 | `explain.importance` | - | 1 | - | stability of the selection only |
 | `explain.kruskal` | 2 | 2 | 1 |  |
-| `explain.mixed` | 2 | 7 | 2 | limitation 5.6 |
+| `explain.mixed` | 2 | 7 | 2 |  |
 | `explain.univariate` | 4 | 5 | 4 | limitation 5.3 |
 | `explain.within` | 1 | 3 | 3 |  |
 | `features.normalise` | - | 1 | - | PQN; the total is not covered |
 | `features.pqn_in_fold` | - | 1 | - |  |
 | `features.qc_filter` | - | 2 | - |  |
-| `gcms.align` | - | 1 | - | limitation 5.8 |
+| `gcms.align` | - | 1 | - |  |
 | `gcms.baseline` | - | 1 | - |  |
 | `gcms.bin` | - | 2 | - |  |
 | `gcms.crop` | - | 2 | - |  |
 | `gcms.grid` | - | 1 | - |  |
 | `gcms.retention_index` | - | 2 | - |  |
 | `gcms.targeted` | - | 1 | - |  |
-| `ims.align` | - | 1 | - | the same warping function as `gcms.align`; limitation 5.8 |
-| `ingest.signals` | - | 12 | - | mzML and ANDI-MS; the other formats are not covered; limitation 5.9 |
+| `ims.align` | - | 1 | - | the same warping function as `gcms.align` |
+| `ingest.signals` | - | 12 | - | mzML and ANDI-MS; the other formats are not covered |
 | `model.apply` | 1 | - | - |  |
 | `model.enet` | 2 | - | - |  |
 | `model.freeze` | 1 | - | - |  |
 | `model.lda` | 4 | - | - |  |
 | `model.log` | 10 | - | - |  |
 | `model.nested_cv` | 11 | - | 3 |  |
-| `model.nsc` | - | 4 | 1 | limitation 5.5 |
+| `model.nsc` | - | 4 | 1 |  |
 | `model.pls_regression` | 1 | 2 | - |  |
 | `model.rf` | 2 | - | - |  |
 | `model.scale` | 10 | - | - |  |
@@ -523,7 +502,7 @@ steps. "Covered" means the numbers named above, not every option of the step.
 | `qc.samples` | - | 2 | - |  |
 <!-- end steps -->
 
-### 6.2 Not covered
+### 7.2 Not covered
 
 <!-- begin not covered -->
 **Ran in a whole run, numbers not compared (9):**
@@ -545,7 +524,7 @@ Why these are missing:
 - **NIST NoInt1** asks for a regression without intercept; no step of breathlab fits one.
   **NIST SmLs03, 06 and 09** hold 18009 values each; their distance matrix needs 2.6 GB.
 
-## 7. Data and licences
+## 8. Data and licences
 
 Only the targets are part of the repository, never the data. NIST publishes its reference
 data for the testing of software without stating a licence; they are downloaded from there
@@ -581,7 +560,7 @@ and not passed on.
 | Example of ci.spear (statpsych 1.7.0) | GPL-3 | Bonett & Wright 2000, Psychometrika 65:23 |
 <!-- end data -->
 
-## 8. Repeat
+## 9. Repeat
 
 <!-- begin versions -->
 R version 4.4.2 (2024-10-31), vegan 2.6.10, pROC 1.18.5, lme4 1.1.36, lmerTest 3.1.3, limma 3.62.2, pamr 1.57, pls 2.8.5, dcurves 0.5.0, stabm 1.2.2, pmp 1.18.0, ptw 1.9.16, MetaboCoreUtils 1.14.0, irr 0.84.1, dunn.test 1.3.6, ISLR2 1.3.2, multtest 2.62.0.

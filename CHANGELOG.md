@@ -4,11 +4,11 @@ All notable changes are listed here. Versions follow semantic versioning from 1.
 before that every 0.x release may change the config format (configs carry a
 `schema_version` and are migrated when they are read).
 
-## Unreleased
+## 0.3.0
 
 - Validation on public data: results of breathlab on data sets with certified, published or
   independently computed solutions (NIST, R packages, UCI), whole runs, simulations and the
-  limitations found (`docs/VALIDATION_PUBLIC_DATA.md`). The comparisons are repeatable
+  limitations that remain (`docs/VALIDATION_PUBLIC_DATA.md`). The comparisons are repeatable
   (`scripts/benchmarks/public/`) and part of the tests when the data are on the computer.
 
 ### Results that change
@@ -32,7 +32,8 @@ their results are computed again at the next run.
   assessable. Without empty cells the result is the same.
 - `explain.univariate` and `explain.within`: the interval of the shift (Hodges-Lehmann) uses
   the exact ranks when a group (or the number of pairs) is below 50, as R does. The normal
-  approximation gave a slightly too narrow 95 % interval for some group sizes.
+  approximation gave a slightly too narrow 95 % interval for some group sizes. In very small
+  groups the interval is wider than necessary (5 and 5 persons: 96.8 % instead of 95 %).
 - `explain.mixed`: values far away from zero (compared with their spread) no longer disturb
   the variance estimate; the values are centred before the fit.
 - ANDI-MS files (`.cdf`) whose number of points per scan does not fit the start of the scans:

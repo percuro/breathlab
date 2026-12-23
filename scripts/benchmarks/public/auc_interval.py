@@ -2,8 +2,8 @@
 
     uv run python scripts/benchmarks/public/auc_interval.py
 
-Follows up the one simulation of ``simulate.py`` outside its limits: groups of 15 to 250
-persons, true AUC 0.7 to 0.9, normally distributed scores. ``delong``: AUC +- z x
+The reason for the default of ``interval`` since 0.3.0: groups of 15 to 250 persons, true
+AUC 0.7 to 0.9, normally distributed scores. ``delong``: AUC +- z x
 standard error (``interval: wald``); ``logit``: the same variance on the logit scale (the
 default since 0.3.0); no interval at an AUC of 1 counts as open to 1. Writes
 ``results/auc_interval.csv`` (docs/VALIDATION_PUBLIC_DATA.md).
