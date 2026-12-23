@@ -8,7 +8,7 @@ How well the model separates the groups, with intervals and tests.
 
 Pooled out-of-fold AUC with DeLong (independent rows) and subject-bootstrap CIs; average precision (PR AUC) with its baseline.
 
-Scope: after the cross-validation, on its out-of-fold results; outcomes: binary, multiclass; version 2.
+Scope: after the cross-validation, on its out-of-fold results; outcomes: binary, multiclass; version 3.
 
 Parameters:
 
@@ -125,7 +125,7 @@ Sources:
 
 Prediction of a continuous outcome: RMSE, MAE, out-of-sample R², calibration in the large and slope from the pooled out-of-fold predictions, with person-bootstrap intervals.
 
-Scope: after the cross-validation, on its out-of-fold results; outcomes: continuous; version 1.
+Scope: after the cross-validation, on its out-of-fold results; outcomes: continuous; version 2.
 
 Parameters:
 

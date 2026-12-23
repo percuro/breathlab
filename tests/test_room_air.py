@@ -81,6 +81,54 @@ def test_room_air_filter_keeps_breath_features(tmp_path: Path) -> None:
     assert list(frozen.run({"features": fs}, ctx(tmp_path))["features"].X.columns) == ["breath"]
 
 
+def test_missing_values_do_not_count_against_a_feature() -> None:
+    rng = np.random.default_rng(1)
+    air = pd.DataFrame({"full": rng.normal(0, 1, 20)}).assign(gaps=lambda d: d["full"])
+    breath = pd.DataFrame({"full": rng.normal(30, 1, 20)}).assign(gaps=lambda d: d["full"])
+    breath.loc[:2, "gaps"] = np.nan  # 3 values missing in breath ...
+    air.loc[17:, "gaps"] = np.nan  # ... and 3 others in room air: 14 complete pairs
+    m = on_breath_metrics(breath, air, air, k_sd=3.0)
+    assert m["pairs"].tolist() == [20, 14]
+    # complete separation stays complete separation
+    assert m["auc"].tolist() == [1.0, 1.0] and m["exceeds_share"].tolist() == [1.0, 1.0]
+    alone = on_breath_metrics(breath.iloc[3:17], air.iloc[3:17], air, k_sd=3.0)
+    columns = ["exceeds_share", "p_paired", "auc"]
+    assert m.loc["gaps", columns].tolist() == pytest.approx(alone.loc["gaps", columns].tolist())
+
+
+def test_features_without_enough_pairs_are_not_assessable(tmp_path: Path) -> None:
+    fs = paired_block()
+    fs.X["breath_only"] = fs.X["breath"]  # as breath, but found in the room air of 4 only
+    air_rows = fs.rows.index[fs.rows[ROLE_COLUMN] == "room_air"]
+    fs.X.loc[air_rows[4:], "breath_only"] = np.nan
+    fs.X["rare"] = fs.X["breath_only"].where(fs.rows["subject_id"].isin(["s0", "s1"]))
+    fs = FeatureSet(fs.X, fs.rows, pd.DataFrame(index=fs.X.columns))
+    out = RoomAir(RoomAirParams(rule="auc")).run({"features": fs}, ctx(tmp_path))
+    assert list(out["features"].X.columns) == ["breath"]
+    table = out["table"].frame.set_index("quantity")["value"]
+    assert table["not assessable (fewer than 10 complete pairs)"] == 2
+    assert table["of these with enough values in breath, too few in room air"] == 1
+    assert "2 feature(s) have fewer than 10 complete pairs" in out["table"].notes
+    assert "enter a number for 'not detected'" in out["table"].notes
+    each = pd.read_csv(tmp_path / "share" / "room_air.csv").set_index("feature")
+    assert each["pairs"].to_dict() == {
+        "breath": 20,
+        "ambient": 20,
+        "weak": 20,
+        "breath_only": 4,
+        "rare": 2,
+    }
+    assert not each.loc["breath_only", "assessable"] and not each.loc["breath_only", "on_breath"]
+    assert (
+        each.loc[["breath_only", "rare"], ["exceeds_share", "p_paired", "auc"]]
+        .isna()
+        .all(axis=None)
+    )
+    only = fs.with_X(fs.X[["breath_only"]], "one")
+    with pytest.raises(PreprocessError, match="enter a number for 'not detected'"):
+        RoomAir(RoomAirParams()).run({"features": only}, ctx(tmp_path))
+
+
 def test_too_few_pairs_stop(tmp_path: Path) -> None:
     with pytest.raises(PreprocessError, match="5 breath / room-air pair"):
         RoomAir(RoomAirParams()).run({"features": paired_block(n=5)}, ctx(tmp_path))

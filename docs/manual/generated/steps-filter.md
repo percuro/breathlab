@@ -86,7 +86,7 @@ Sources:
 
 Keep the features that come from breath: compared with the paired room-air sample (exceeds room air, paired test, AUC; Arulvasan et al. 2024). No subtraction.
 
-Scope: all measurements together, without the groups; outcomes: binary; version 2.
+Scope: all measurements together, without the groups; outcomes: binary; version 3.
 
 Parameters:
 
@@ -97,12 +97,12 @@ Parameters:
 - **`min_auc`** (`float`; default 0.8; >= 0.5, < 1): AUC breath vs room air above. Basis of the default: Arulvasan W, et al. High-quality identification of volatile organic compounds (VOCs) originating from breath. Metabolomics 2024;20:102.
 - **`rule`** (`str`; default 'any'; pattern `^(any|all|exceeds|paired_test|auc)$`): On-breath when any / all criteria pass, or one named criterion
 - **`action`** (`str`; default 'filter'; pattern `^(filter|flag)$`): filter: keep the on-breath features; flag: keep all and mark them
-- **`min_pairs`** (`int`; default 10; >= 3): Pairs needed. Basis of the default: Choice of breathlab without a source: a guard: with fewer pairs a paired test and an AUC have little power.
+- **`min_pairs`** (`int`; default 10; >= 3): Pairs needed, in total and complete ones per feature. Basis of the default: Choice of breathlab without a source: a guard: with fewer pairs a paired test and an AUC have little power.
 - **`frozen`** (`dict[str, Any] | None`; default None): State fitted on the development data of a frozen model; set by breathlab for a validation run (then nothing is fitted here)
 
 Sources:
 
-- Arulvasan W, et al. High-quality identification of volatile organic compounds (VOCs) originating from breath. Metabolomics 2024;20:102 [this step differs in three points, dev log M19 E]
+- Arulvasan W, et al. High-quality identification of volatile organic compounds (VOCs) originating from breath. Metabolomics 2024;20:102 [section 2.4; the notes of the table say where this step differs]
 - Schulz E, Maciel M, Wang Z, et al. Parallel offline breath sampling for cross-validated analysis of volatile organic compound metabolites. Metabolomics 2025;21:138
 
 ## `model.dataset`

@@ -131,7 +131,7 @@ Sources:
 
 Nearest shrunken centroids (Tibshirani et al. 2002); tuned: the shrinkage threshold, which also selects the features.
 
-Scope: fitted on the training part of every fold; outcomes: binary; version 1.
+Scope: fitted on the training part of every fold; outcomes: binary; version 2.
 
 Parameters:
 
@@ -141,6 +141,7 @@ Parameters:
 Sources:
 
 - Tibshirani R, Hastie T, Narasimhan B, Chu G. PNAS 2002;99:6567-72
+- Tibshirani R, Hastie T, Narasimhan B, Chu G. Stat Sci 2003;18:104-17
 
 Tuning grid: Choice of breathlab without a source: thresholds as quantiles of |d| in the training fold; the paper gives no fixed grid; to be confirmed by you.
 

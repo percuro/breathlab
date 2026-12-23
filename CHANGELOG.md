@@ -10,7 +10,26 @@ before that every 0.x release may change the config format (configs carry a
   independently computed solutions (NIST, R packages, UCI), whole runs, simulations and the
   limitations found (`docs/VALIDATION_PUBLIC_DATA.md`). The comparisons are repeatable
   (`scripts/benchmarks/public/`) and part of the tests when the data are on the computer.
-  The analysis code is unchanged.
+
+### Results that change
+
+The comparison with public data found errors in 0.2.0. These steps give other numbers now;
+their results are computed again at the next run.
+
+- `explain.adjusted`: features without variance (constant ones) stay in the common prior, as
+  in limma. One constant feature used to change the moderated p-values of all features.
+- `model.nsc` (nearest shrunken centroids): the standard error of the centroid distance is
+  `sqrt(1/n_k - 1/n)` (Tibshirani et al. 2003), not with a plus sign. The shrinkage and the
+  selected features change. **A frozen model of this kind keeps the old numbers: freeze it
+  again.**
+- `eval.auc` with three or more classes and `eval.regression`: the person bootstrap gives
+  intervals. For a continuous outcome they were missing; for several classes only
+  resamples with exactly two classes were used, so they were missing or wrong. The
+  regression table says how many resamples were used.
+- `features.room_air`: with empty cells in the feature table all criteria use the complete
+  pairs of a feature. A missing value used to count against it, and clear breath features
+  could be dropped. Features with fewer complete pairs than `min_pairs` are reported as not
+  assessable. Without empty cells the result is the same.
 
 ## 0.2.0
 

@@ -628,6 +628,12 @@ steps, all in `template:analysis`):
 - Day and device per feature row come from the measurement table via the row's
   `measurement_ids` (aggregated replicates: mean day, most frequent device), because
   `features.aggregate` drops `acquired_at` when replicates differ in time.
+- `features.room_air` (since 0.3.0, *to be confirmed*): all three criteria of a feature
+  use its complete pairs (a value in breath and in room air); the number of pairs is in
+  the table per feature. Fewer than `min_pairs` complete pairs: "not assessable", the
+  feature does not pass; the count is reported, and apart from it the features with enough
+  values in breath and too few in room air, because there an empty cell often means "not
+  detected". No fill step: the user enters a number for "not detected" in the table.
 - Evidence status (`report/summary.py`): a descriptor with separation > 0.6 and a
   score drift with p < 0.05 within a group (two-sided, unadjusted) are warnings.
 

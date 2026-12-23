@@ -65,7 +65,7 @@ text (Crossref API, PubMed E-utilities, publisher pages, web search), never proj
 | Bossuyt et al. 2015, BMJ 351:h5527 | STARD 2015 | R |
 | Debray et al. 2015, J Clin Epidemiol 68:279 (citation string) | case mix | R |
 | Albert & Anderson 1984, Biometrika 71:1 | no finite logistic slope under separation | R |
-| Arulvasan et al. 2024, Metabolomics 20:102 | room-air criteria (section 2.4); internal-standard normalisation of breath TD-GC-MS (section 2.3) | full text seen (open access). The room-air step differs in three points: OPEN_DECISIONS no. 45. Replaces Sysi-Aho et al. 2007 as the source of `features.internal_standard` |
+| Arulvasan et al. 2024, Metabolomics 20:102 | room-air criteria (section 2.4); internal-standard normalisation of breath TD-GC-MS (section 2.3) | full text seen (open access). The room-air step differs from the source (paired room-air value + 3 SD instead of the mean of all backgrounds + 3 SD, no fold difference, corrected p-values, AUC > 0.8 instead of >= 0.8); the step says so in its notes. Replaces Sysi-Aho et al. 2007 as the source of `features.internal_standard` |
 | Anderson 2001, Austral Ecol 26:32; 2006, Biometrics 62:245; Anderson & Walsh 2013, Ecol Monogr 83:557 | PERMANOVA, PERMDISP | R |
 | Rousseeuw & van Zomeren 1990; Rousseeuw & Van Driessen 1999 | robust distances, MCD | R |
 | Leek et al. 2010, Nat Rev Genet 11:733 | batch effects | R |

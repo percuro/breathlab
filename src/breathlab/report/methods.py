@@ -120,7 +120,8 @@ def _quality_methods(pipeline: Any) -> list[str]:
             f"(above room air + {_param(room, 'k_sd'):g} SD in >= "
             f"{_param(room, 'min_share'):.0%} of pairs; one-sided paired t-test, "
             f"Benjamini-Hochberg {_param(room, 'fdr'):g}; AUC > {_param(room, 'min_auc'):g}; "
-            "after Arulvasan et al. 2024); room air was not subtracted"
+            "after Arulvasan et al. 2024), every feature on its complete pairs, at least "
+            f"{_param(room, 'min_pairs')}; room air was not subtracted"
         )
     for cv in [n for n in _nodes(pipeline) if n.step_name == "model.nested_cv"]:
         if any(c.step_name == "model.impute_knn" for c in cv.children):

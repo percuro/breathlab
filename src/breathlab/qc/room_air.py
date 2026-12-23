@@ -1,9 +1,10 @@
 """Paired room-air samples: which features come from breath (dev log M19 part E).
 
-Criteria of Arulvasan et al. 2024 (Metabolomics 20:102) as described by Schulz et al.
-2025 (Metabolomics 21:138; the primary text could not be read): a feature is on-breath
-when it passes at least one of - breath above room air by three standard deviations in
-at least half of the samples, a significant increase over room air, a ROC AUC above 0.8.
+Criteria after Arulvasan et al. 2024 (Metabolomics 20:102, section 2.4; also described by
+Schulz et al. 2025, Metabolomics 21:138): a feature is on-breath when it passes at least
+one of - breath above room air by three standard deviations in at least half of the
+samples, a significant increase over room air, a ROC AUC above 0.8. ``SOURCE_DIFFERENCES``
+says where this step differs from the source.
 No subtraction: the inhaled share that reappears in breath differs per compound.
 """
 
@@ -30,12 +31,18 @@ from breathlab.results import Table
 # Arulvasan et al. 2024, section 2.4 (primary text seen 2026-11-26): mean of the background
 # + 3 SD in >= 50 % of the breath samples; ROC-AUC >= 0.8 (here > 0.8). The differences are
 # a recorded decision.
+SOURCE_DIFFERENCES = (
+    "the SD is added to the paired room-air value and not to the mean of all backgrounds, "
+    "no fold difference is required, p-values are corrected (Benjamini-Hochberg), and the AUC "
+    "must be above the limit, not equal to it"
+)
 K_SD = 3.0
 MIN_SHARE = 0.5
 MIN_AUC = 0.8
 # NEW: a test per feature needs a multiplicity correction; level is this tool's default
 FDR = 0.05
-# NEW: guard of this tool - with fewer pairs a paired test and an AUC have little power
+# NEW: guard of this tool - with fewer pairs a paired test and an AUC have little power.
+# It holds for the whole table and for the complete pairs of every feature.
 MIN_PAIRS = 10
 
 
@@ -72,22 +79,50 @@ def pair_rows(
 def on_breath_metrics(
     breath: pd.DataFrame, air: pd.DataFrame, air_all: pd.DataFrame, k_sd: float
 ) -> pd.DataFrame:
-    """Per feature: share of pairs above room air + k_sd x SD(room air), one-sided paired
-    t-test p (breath > room air) and the AUC of breath vs room air."""
+    """Per feature, all on its complete pairs (a value in breath and in room air): their
+    number, the share above room air + k_sd x SD(room air), one-sided paired t-test p
+    (breath > room air) and the AUC of breath vs room air, U / (pairs x pairs)."""
     B = breath.to_numpy(dtype=float)
     A = air.to_numpy(dtype=float)
+    complete = np.isfinite(B) & np.isfinite(A)
+    pairs = complete.sum(axis=0)
+    B, A = np.where(complete, B, np.nan), np.where(complete, A, np.nan)
     sd = air_all.std(ddof=1).to_numpy(dtype=float)
-    share = np.nanmean(A + k_sd * np.nan_to_num(sd) < B, axis=0)
+    above = (A + k_sd * np.nan_to_num(sd) < B).sum(axis=0)  # a missing value is never above
+    share = np.divide(above, pairs, out=np.full(len(pairs), np.nan), where=pairs > 0)
     # constant differences have no variance: p is NaN and the test does not pass
     with np.errstate(invalid="ignore", divide="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         p = stats.ttest_rel(B, A, alternative="greater", axis=0, nan_policy="omit").pvalue
-    p = np.asarray(p, dtype=float)
-    u = stats.mannwhitneyu(B, A, alternative="two-sided", axis=0, nan_policy="omit").statistic
-    auc = np.asarray(u, dtype=float) / (len(B) * len(A))
+        u = stats.mannwhitneyu(B, A, alternative="two-sided", axis=0, nan_policy="omit").statistic
+        auc = np.asarray(u, dtype=float) / pairs.astype(float) ** 2
     return pd.DataFrame(
-        {"exceeds_share": share, "p_paired": p, "auc": auc}, index=breath.columns
+        {
+            "pairs": pairs,
+            "exceeds_share": share,
+            "p_paired": np.asarray(p, dtype=float),
+            "auc": auc,
+        },
+        index=breath.columns,
     ).rename_axis("feature")
+
+
+def _missing_note(few: int, breath_only: int, min_pairs: int) -> str:
+    """Note on features that could not be judged for want of complete pairs."""
+    if not few:
+        return ""
+    text = (
+        f" {few} feature(s) have fewer than {min_pairs} complete pairs: they could not be "
+        "judged and do not count as coming from breath."
+    )
+    if breath_only:
+        text += (
+            f" {breath_only} of them have enough values in breath and too few in room air. "
+            "If an empty cell means 'not detected', such a feature may well come from breath: "
+            "enter a number for 'not detected' in the feature table (e.g. 0 or a value below "
+            "the detection limit) and run the step again."
+        )
+    return text
 
 
 class RoomAirParams(StepParams):
@@ -118,7 +153,9 @@ class RoomAirParams(StepParams):
         pattern="^(filter|flag)$",
         description="filter: keep the on-breath features; flag: keep all and mark them",
     )
-    min_pairs: int = Field(MIN_PAIRS, ge=3, description="Pairs needed")
+    min_pairs: int = Field(
+        MIN_PAIRS, ge=3, description="Pairs needed, in total and complete ones per feature"
+    )
     frozen: dict[str, Any] | None = Field(None, description=_FROZEN_HELP)
 
 
@@ -127,7 +164,7 @@ class RoomAir(Step):
     """Keep the features that come from breath: compared with the paired room-air
     sample (exceeds room air, paired test, AUC; Arulvasan et al. 2024). No subtraction."""
 
-    version = "2"  # facts carry the summary rows for the results page (dev log U11 B2)
+    version = "3"  # every criterion on the complete pairs of the feature (0.3.0)
     stage = Stage.FILTER
     scope = Scope.GLOBAL_UNSUPERVISED  # all study rows against their room air, no labels
     inputs = {"features": FeatureMatrix}
@@ -136,7 +173,7 @@ class RoomAir(Step):
     evidence = (
         Evidence(
             "arulvasan2024",
-            note="this step differs in three points, dev log M19 E",
+            note="section 2.4; the notes of the table say where this step differs",
         ),
         "schulz2025",
     )
@@ -160,6 +197,12 @@ class RoomAir(Step):
                 f"them under 'samples:' and pair them by {', '.join(p.on)})"
             )
         metrics = on_breath_metrics(breath, air, air_all, p.k_sd)
+        assessable = metrics["pairs"].ge(p.min_pairs)
+        metrics.insert(1, "assessable", assessable)
+        metrics.loc[~assessable, ["exceeds_share", "p_paired", "auc"]] = np.nan
+        few = int((~assessable).sum())
+        breath_only = int((~assessable & breath.notna().sum().ge(p.min_pairs)).sum())
+        missing_note = _missing_note(few, breath_only, p.min_pairs)
         finite = metrics["p_paired"].notna()
         q = pd.Series(np.nan, index=metrics.index)
         if finite.any():
@@ -181,12 +224,16 @@ class RoomAir(Step):
         metrics = metrics.join(passed.add_prefix("pass_")).assign(on_breath=on_breath)
         kept = [str(c) for c in fs.X.columns[on_breath.reindex(fs.X.columns).fillna(False)]]
         if p.action == "filter" and not kept:
-            raise PreprocessError("features.room_air: no feature passes as coming from breath")
+            raise PreprocessError(
+                "features.room_air: no feature passes as coming from breath." + missing_note
+            )
         if ctx.shareable_dir is not None:
             metrics.reset_index().to_csv(ctx.shareable_dir / "room_air.csv", index=False)
         quantities: dict[str, Any] = {
             **{k.replace("_", " "): v for k, v in info.items()},
             "features": len(metrics),
+            f"not assessable (fewer than {p.min_pairs} complete pairs)": few,
+            "of these with enough values in breath, too few in room air": breath_only,
             f"exceed room air + {p.k_sd:g} SD in >= {p.min_share:.0%} of pairs": int(
                 passed["exceeds"].sum()
             ),
@@ -196,13 +243,13 @@ class RoomAir(Step):
             "action": p.action,
         }
         notes = (
-            "Criteria of Arulvasan et al. 2024 as described by Schulz et al. 2025 (the primary "
-            "text could not be checked): breath above room air by k standard deviations in "
-            "a share of the pairs - here the SD of the feature in all room-air samples, the "
-            "source does not say of what; a significant increase (one-sided paired t-test, "
-            "Benjamini-Hochberg); AUC of breath against room air. Breath = study samples "
-            "averaged per occasion. Room air is never subtracted: the inhaled share that "
-            "reappears in breath differs per compound."
+            "Criteria after Arulvasan et al. 2024 (section 2.4): breath above room air by k "
+            "standard deviations (of the feature in all room-air samples) in a share of the "
+            "pairs; a significant increase (one-sided paired t-test, Benjamini-Hochberg); AUC "
+            f"of breath against room air. Differences from the source: {SOURCE_DIFFERENCES}. "
+            "Every feature is judged on its complete pairs (a value in breath and in room "
+            "air). Breath = study samples averaged per occasion. Room air is never subtracted: "
+            "the inhaled share that reappears in breath differs per compound." + missing_note
         )
         table = Table(
             ctx.node_id,
@@ -227,6 +274,15 @@ class RoomAir(Step):
             len(metrics),
             p.action,
         )
+        if few:
+            ctx.log.warning(
+                "room air: %d of %d features not assessable (fewer than %d complete pairs), %d "
+                "of them with too few values in room air only",
+                few,
+                len(metrics),
+                p.min_pairs,
+                breath_only,
+            )
         info_frame = fs.info.assign(on_breath=on_breath.reindex(fs.info.index))
         if p.action == "flag":
             out = fs.with_X(fs.X, "features.room_air: flagged", info_frame, keep_background=True)

@@ -8,7 +8,7 @@ Which features matter, and descriptive feature-wise statistics.
 
 Per-feature linear model value ~ group + covariates on one row per person, with moderated t-statistics (descriptive).
 
-Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; designs: independent, repeated; version 1.
+Scope: descriptive (may use the groups; never feeds a model); uses the groups; outcomes: binary; designs: independent, repeated; version 2.
 
 Parameters:
 
