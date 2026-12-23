@@ -388,13 +388,14 @@ class ModelNSC(InFoldStep):
     """Nearest shrunken centroids (Tibshirani et al. 2002); tuned: the shrinkage
     threshold, which also selects the features."""
 
+    version = "2"  # m_k = sqrt(1/n_k - 1/n), Tibshirani et al. 2003 (0.3.0)
     stage = Stage.MODEL
     role = "estimator"
     grid_basis = own(
         "thresholds as quantiles of |d| in the training fold; the paper gives no fixed grid"
     )
     Params = NSCParams
-    evidence = ("tibshirani2002",)
+    evidence = ("tibshirani2002", "tibshirani2003")
 
     def build(self, seed: int = 0) -> Any:
         p: NSCParams = self.params  # type: ignore[assignment]

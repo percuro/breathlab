@@ -313,6 +313,11 @@ REFERENCES: dict[str, Reference] = {
         "Tibshirani R, Hastie T, Narasimhan B, Chu G. PNAS 2002;99:6567-72",
         "10.1073/pnas.082099299",
     ),
+    "tibshirani2003": _v(
+        "Tibshirani R, Hastie T, Narasimhan B, Chu G. Stat Sci 2003;18:104-17",
+        "10.1214/ss/1056397488",
+        "full text",
+    ),
     "breiman2001": _v("Breiman L. Mach Learn 2001;45:5-32", "10.1023/a:1010933404324"),
     "cortes1995": _v("Cortes C, Vapnik V. Mach Learn 1995;20:273-97", "10.1023/a:1022627411411"),
     "platt1999": _u(

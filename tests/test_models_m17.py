@@ -20,7 +20,7 @@ def test_nsc_follows_the_equations_of_the_paper() -> None:
     n, means, overall = 6, np.array([X[:3].mean(0), X[3:].mean(0)]), X.mean(0)
     s = np.sqrt((((X[:3] - means[0]) ** 2).sum(0) + ((X[3:] - means[1]) ** 2).sum(0)) / (n - 2))
     s0 = np.median(s)
-    m = np.sqrt(1 / 3 + 1 / n)
+    m = np.sqrt(1 / 3 - 1 / n)
     d = (means - overall) / (m * (s + s0))
     assert np.allclose(model.centroids_, overall + m * (s + s0) * d)  # no shrinkage: class means
     x = np.array([[4.0, 5.0]])
@@ -30,6 +30,23 @@ def test_nsc_follows_the_equations_of_the_paper() -> None:
     shrunk = NearestShrunkenCentroids(threshold_quantile=0.6).fit(X, y)
     assert shrunk.active_.tolist() == [True, False]  # the noise feature drops out
     assert np.allclose(shrunk.centroids_[:, 1], overall[1])
+
+
+def test_nsc_shrinks_classes_of_unequal_size_on_the_same_scale() -> None:
+    """Without class differences the d_ik have the same spread in a small and in a large
+    class: that is what m_k is for (Tibshirani et al. 2003)."""
+    rng = np.random.default_rng(4)
+    X, y = rng.normal(size=(60, 4000)), np.repeat([0, 1], [6, 54])
+    fit = NearestShrunkenCentroids(threshold_quantile=0.9).fit(X, y)
+    moved = np.abs(fit.centroids_ - X.mean(0)) > 1e-12
+    # two classes: d_1 = -d_2, so exactly the same features stay in both
+    assert (moved[0] == moved[1]).all() and np.isclose(moved.mean(), 0.1, atol=0.005)
+
+
+def test_nsc_with_one_class_keeps_the_overall_mean() -> None:
+    X = np.random.default_rng(0).normal(size=(5, 3))
+    fit = NearestShrunkenCentroids().fit(X, np.zeros(5))
+    assert np.allclose(fit.centroids_[0], X.mean(0)) and np.isfinite(fit.predict_proba(X)).all()
 
 
 def test_lda_and_nsc_in_the_nested_cv() -> None:

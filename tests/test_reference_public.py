@@ -24,7 +24,6 @@ import checks  # noqa: E402
 # comparison -> section of the report that describes the deviation
 DEVIATIONS = {
     "nist_SmLs07": "5.1", "nist_SmLs08": "5.1", "nist_Filip": "5.2", "plant_growth": "5.3",
-    "golub_constant": "5.4", "khan_q0.5": "5.5", "khan_q0.9": "5.5", "khan_q0.99": "5.5",
     "dyestuff": "5.6", "dyestuff_shifted": "5.6", "gaschrom_align": "5.8",
     "andi_lcms_ko15_chromatogram": "5.9", "andi_lcms_wt15_chromatogram": "5.9",
 }  # fmt: skip

@@ -571,11 +571,25 @@ class AdjustedParams(ScreenParams):
     )
 
 
+def _without_variance(flat: int, features: int, moderated: bool) -> str:
+    """Note on features without residual variance (constant ones)."""
+    if not flat:
+        return ""
+    text = f" {flat} of {features} features have no variance left (e.g. constant)."
+    if moderated and 2 * flat > features:
+        text += (
+            " That is more than half: the common prior rests on them and the moderated"
+            " p-values are unreliable; remove such features first."
+        )
+    return text
+
+
 @register_step("explain.adjusted")
 class ExplainAdjusted(Step):
     """Per-feature linear model value ~ group + covariates on one row per person, with
     moderated t-statistics (descriptive)."""
 
+    version = "2"  # features without variance stay in the prior (0.3.0)
     stage = Stage.EXPLAIN
     scope = Scope.DESCRIPTIVE
     kind = "descriptive"
@@ -638,6 +652,7 @@ class ExplainAdjusted(Step):
             + f"{variance}; q adjusted over the features; {hits} below {level} {p.alpha}."
             + (f" {left_out} person(s) with a missing covariate left out." if left_out else "")
             + (f" Constant covariate(s) left out: {', '.join(constant)}." if constant else "")
+            + _without_variance(info["without_variance"], len(screen), p.moderate)
             + " Categorical covariates enter as indicators of all but their first level."
             " Descriptive only - never used to select features for the model."
         )

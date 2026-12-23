@@ -302,6 +302,31 @@ def test_prior_of_the_feature_variances_is_recovered() -> None:
     assert no_spread > 100 or np.isinf(no_spread)
 
 
+def test_a_constant_feature_leaves_the_other_moderated_tests_alone() -> None:
+    from breathlab.stats.adjusted import adjusted_screen, fit_prior
+
+    rng = np.random.default_rng(7)
+    group = pd.Series(np.repeat([0, 1], 8))
+    spread = np.sqrt(4 / rng.chisquare(4, 400))
+    X = pd.DataFrame(rng.normal(size=(16, 400)) * spread).add_prefix("f")
+    none = pd.DataFrame(index=X.index)
+    before, info = adjusted_screen(X, group, none)
+    after, with_flat = adjusted_screen(X.assign(flat=0.1), group, none)
+    assert (info["without_variance"], with_flat["without_variance"]) == (0, 1)
+    flat = after.set_index("feature").loc["flat"]
+    assert flat["effect"] == 0 and flat["t"] == 0 and flat["p"] == 1
+    # one more variance moves the prior a little: prior df 4.2 -> 3.0 and p by at most
+    # 0.041; with the rounding noise of the constant feature it was 4.2 -> 0.5 and 0.143
+    assert 0.5 < with_flat["prior_df"] / info["prior_df"] <= 1
+    p = before.set_index("feature")["p"]
+    assert np.allclose(after.set_index("feature")["p"][p.index], p, rtol=0, atol=0.06)
+    s2 = rng.chisquare(5, 99)
+    floor = 1e-5 * np.median(np.r_[s2, 0.0])  # the rule of limma's fitFDist
+    assert fit_prior(np.r_[s2, 0.0], 5) == fit_prior(np.r_[s2, floor], 5)
+    # more than half without variance: defined (floor 1e-5 x 1)
+    assert np.isfinite(fit_prior(np.r_[np.zeros(6), np.ones(4)], 5)).all()
+
+
 def test_adjusting_for_the_true_cause_removes_the_group_effect(tmp_path: Path) -> None:
     from breathlab.stats.steps import AdjustedParams, ExplainAdjusted
 

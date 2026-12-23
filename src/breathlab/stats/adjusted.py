@@ -37,11 +37,16 @@ def trigamma_inverse(x: float) -> float:
 def fit_prior(s2: np.ndarray, d: float) -> tuple[float, float]:
     """Prior degrees of freedom d0 and scale s0^2 of the feature variances: moments of
     log s^2 (Smyth 2004, section 6). d0 = inf when the variances vary no more than
-    sampling alone explains."""
+    sampling alone explains. Variances of exactly zero stay in, raised to a small
+    positive value: left out, a constant feature would change d0 and s0^2, and with them
+    the p-value of every other feature."""
     s2 = np.asarray(s2, float)
-    s2 = s2[np.isfinite(s2) & (s2 > 0)]
+    s2 = s2[np.isfinite(s2)]
     if len(s2) < 3:
+        s2 = s2[s2 > 0]
         return 0.0, float(np.mean(s2)) if len(s2) else np.nan
+    # NEW: floor of 1e-5 x median (median 0: 1), as fitFDist of limma 3.62.2 does
+    s2 = np.maximum(s2, 1e-5 * (float(np.median(s2)) or 1.0))
     e = np.log(s2) - special.digamma(d / 2) + np.log(d / 2)
     mean = float(e.mean())
     spread = float(np.var(e, ddof=1)) - float(special.polygamma(1, d / 2))
@@ -97,6 +102,9 @@ def adjusted_screen(
     resid = Y - D @ coef
     d = n - k
     s2 = (resid**2).sum(axis=0) / d
+    # a constant feature has no variance and no effect; least squares leaves rounding noise
+    flat = np.ptp(Y, axis=0) == 0
+    s2[flat], coef[1, flat] = 0.0, 0.0
     unscaled = float(np.linalg.inv(D.T @ D)[1, 1])
     d0, s0 = fit_prior(s2, d) if moderate else (0.0, np.nan)
     if moderate and np.isinf(d0):
@@ -120,5 +128,12 @@ def adjusted_screen(
             result.loc[ok, "p"], alpha=alpha, method=CORRECTIONS[correction]
         )
         result.loc[ok, "q"], result.loc[ok, "significant"] = q, reject
-    info = {"terms": names[1:], "persons": n, "residual_df": d, "prior_df": d0, "prior_var": s0}
+    info = {
+        "terms": names[1:],
+        "persons": n,
+        "residual_df": d,
+        "prior_df": d0,
+        "prior_var": s0,
+        "without_variance": int((s2 == 0).sum()),
+    }
     return result.sort_values(["q", "p"]).reset_index(drop=True), info

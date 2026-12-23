@@ -30,7 +30,8 @@ class LogTransformer(TransformerMixin, BaseEstimator):  # type: ignore[misc]
 
 
 class NearestShrunkenCentroids(ClassifierMixin, BaseEstimator):  # type: ignore[misc]
-    """Nearest shrunken centroids (Tibshirani et al. 2002, PNAS 99:6567, Eqs. 1-8).
+    """Nearest shrunken centroids (Tibshirani et al. 2002, PNAS 99:6567, Eqs. 1-8, with
+    the m_k of Tibshirani et al. 2003).
 
     ``threshold_quantile``: the soft threshold Δ as a quantile of the |d_ik| of the
     training data (0 = no shrinkage). ``priors``: "sample" (n_k / n) or "equal".
@@ -52,9 +53,14 @@ class NearestShrunkenCentroids(ClassifierMixin, BaseEstimator):  # type: ignore[
         s0 = float(np.median(s))
         if s0 <= 0:  # most features constant within classes: guard the division
             s0 = float(s[s > 0].min()) if (s > 0).any() else 1.0
-        m = np.sqrt(1 / counts + 1 / n)  # m_k as printed in the paper
+        # NEW: minus, not the plus printed in 2002: the standard error of (class mean -
+        # overall mean) is s sqrt(1/n_k - 1/n) (Tibshirani et al. 2003, Stat Sci 18:104,
+        # and the authors' R package pamr). With plus, classes of unequal size are shrunk
+        # by different amounts.
+        m = np.sqrt(np.maximum(1 / counts - 1 / n, 0.0))
         scale = s + s0
-        d = (means - overall) / (m[:, None] * scale)  # Eq. 1
+        width = m[:, None] * scale  # 0 for a class that holds every row
+        d = np.divide(means - overall, width, out=np.zeros_like(means), where=width > 0)  # Eq. 1
         delta = (
             float(np.quantile(np.abs(d), self.threshold_quantile))
             if self.threshold_quantile > 0
