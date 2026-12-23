@@ -483,3 +483,24 @@ def test_a_changed_alkane_table_reaches_the_cached_grid(tmp_path: Path, write_co
     pd.DataFrame({"carbon_number": [8, 9, 10, 11], "rt_s": moved}).to_csv(alkanes)
     second = area()  # a cached grid would repeat the first value
     assert second < 0.05 * first
+
+
+def test_the_alignment_log_does_not_count_rounding_as_a_worse_fit():
+    """A run that is the reference itself has the correlation 1 before and after, apart
+    from the last digit, which depends on the computer."""
+    from types import SimpleNamespace
+
+    from breathlab.preprocess.gcms_steps import log_alignment
+
+    lines: list[str] = []
+    ctx = SimpleNamespace(
+        log=SimpleNamespace(info=lambda text, *values: lines.append(text % values)),
+        private=lambda text: None,
+    )
+    infos = [
+        {"shift": 0.0, "before": 1.0, "after": np.nextafter(1.0, 0.0)},
+        {"shift": 5.0, "before": 0.6, "after": 0.98},
+        {"shift": 3.0, "before": 0.90, "after": 0.89},
+    ]
+    log_alignment("GC-MS", 2, ["P_001", "P_002", "P_003"], infos, ctx)
+    assert "lower than before in 1 run(s)" in lines[1]

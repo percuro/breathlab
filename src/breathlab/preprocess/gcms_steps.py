@@ -588,7 +588,8 @@ def log_alignment(
             float(np.median(before[known])),
             float(np.median(after[known])),
             float(after[known].min()),
-            int((after[known] < before[known]).sum()),
+            # NEW: 1e-6 for rounding: a run that is the reference itself has 1.0 twice
+            int((after[known] < before[known] - 1e-6).sum()),
         )
     for mid, shift, first, last in zip(ids, shifts, before, after, strict=True):
         ctx.private(
