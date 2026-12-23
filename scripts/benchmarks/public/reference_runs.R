@@ -123,7 +123,7 @@ save(shifts(s$X, y, colnames(s$X)), "sacurine", "shifts")
 design <- cbind(1, y, L$age, L$bmi)
 save(adjusted(s$X, design), "sacurine", "adjusted")
 save(adjusted(load("sacurine_constant")$X, design), "sacurine_constant", "adjusted")
-rest <- function(v) residuals(lm(rank(v) ~ L$bmi))
+rest <- function(v) residuals(lm(rank(v) ~ rank(L$bmi)))  # partial correlation of the ranks
 r <- t(sapply(colnames(s$X), function(f) {
   v <- s$X[, f]; r <- suppressWarnings(cor.test(v, L$age, method = "spearman", exact = FALSE))
   rho <- num(r$estimate); half <- qnorm(0.975) * sqrt((1 + rho^2 / 2) / (length(v) - 3))
