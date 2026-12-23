@@ -14,11 +14,14 @@ originals. The scans are therefore cut at ``scan_index``.
 ``signals.json`` holds features of two of the files, computed point by point from their
 definition: areas of a GC-MS run (time cells and windows) and mean normalised spectra
 minus the background of an MS run. The windows are arbitrary, not a sensible analysis.
+It also passes on the retention indices that RIAssigner publishes as the expected values
+of its own tests.
 """
 
 from __future__ import annotations
 
 import base64
+import csv
 import json
 import math
 import struct
@@ -195,6 +198,24 @@ def ms_profile(scans: list[tuple[float, np.ndarray, np.ndarray]]) -> dict[str, A
     }
 
 
+def published_indices(folder: Path) -> dict[str, Any]:
+    """Every 25th peak between the first and the last alkane (alkanes in minutes, peaks in
+    seconds). RIAssigner also extrapolates outside the alkanes, breathlab drops these."""
+
+    def column(name: str, key: str) -> np.ndarray:
+        with (folder / "csv" / name).open(encoding="utf-8-sig", newline="") as file:
+            return np.array([float(row[key]) for row in csv.DictReader(file)])
+
+    alkanes = 60 * column("Alkanes_20210325.csv", "RT")
+    out = {}
+    for name in ("aplcms_aligned_peaks", "xcms_variable_metadata"):
+        rt = column(f"{name}.csv", "rt")
+        ri = np.load(folder / "kovats" / f"{name}.npy", allow_pickle=False)
+        inside = (rt >= alkanes.min()) & (rt <= alkanes.max())
+        out[name] = ri[inside][::25].tolist()
+    return out
+
+
 def main() -> int:
     data = Path(sys.argv[1]).expanduser()
     signals: dict[str, Any] = {"ms_profile": ms_profile(scans_of_mzml(data / MZML["tof"]))}
@@ -210,6 +231,8 @@ def main() -> int:
         out[f"andi_{name}"] = summary(scans)
         if name == "gcms":
             signals |= gcms_areas(scans)
+    tests = data / "riassigner" / "RECETOX-RIAssigner-6a306d8" / "tests" / "data"
+    signals["retention_index_published"] = published_indices(tests)
     path = data / "r-packages" / "readers.json"
     path.write_text(json.dumps(out, indent=1), encoding="utf-8")
     path.with_name("signals.json").write_text(json.dumps(signals, indent=1), encoding="utf-8")

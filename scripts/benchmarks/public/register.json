@@ -61,7 +61,8 @@
      "sha256": "f4688c5a0d5690fc86fa27e0c5a265eef0b24641e74af27aa72d9615084dd13f",
      "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs09.dat"
     }
-   ]
+   ],
+   "short_licence": "public information (nist.gov), no licence stated"
   },
   "nist-lls": {
    "title": "NIST StRD Linear Least Squares datasets (Norris, Longley, Pontius, NoInt1, Wampler1, Filip)",
@@ -99,7 +100,8 @@
      "sha256": "8bcd6f00dbe8c307ebc5c971e12b950eb3cdb75afbc2b38573082b5fcb0d7fbc",
      "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Wampler1.dat"
     }
-   ]
+   ],
+   "short_licence": "public information (nist.gov), no licence stated"
   },
   "nist-univ": {
    "title": "NIST StRD Univariate datasets (PiDigits, Lottery, Michelso, NumAcc4)",
@@ -112,7 +114,8 @@
      "sha256": "956cb33392ee28683aa7978326fc356d1461e4a3b0e5a69d317fd481d02d6255",
      "url": "https://www.itl.nist.gov/div898/strd/univ/data/Lottery.dat"
     }
-   ]
+   ],
+   "short_licence": "public information (nist.gov), no licence stated"
   },
   "uci-wdbc": {
    "title": "Breast Cancer Wisconsin (Diagnostic)",
@@ -257,6 +260,18 @@
     {
      "path": "msdata/inst/CE-MS/CEMS_10ppm.mzML",
      "sha256": "97a80bddd952402dcdd9d78e59415416f66a306b6d02c217ccd82aea2ae0119e"
+    },
+    {
+     "path": "msdata/inst/fticr-mzML/ham4/HAM004_641fE_14-11-07--Exp1.extracted.mzML",
+     "sha256": "c92964e76db331c1940383e1fc64fabd3804b538adb9f8d3602bbb77d00c776a"
+    },
+    {
+     "path": "msdata/inst/iontrap/extracted.mzML",
+     "sha256": "a39ac1a87cc784d4b8eb83a3752142b5736e96cbc147f5c881fe1881a37aa75c"
+    },
+    {
+     "path": "msdata/inst/microtofq/MM14.mzML",
+     "sha256": "f8e347799852c19dbf52b3e8e4b10523915fc49908c41554f7416596845f0fd4"
     }
    ]
   },
@@ -276,12 +291,20 @@
      "sha256": "fb9180ffe8ff97728fd9961ab272684883fb0d401b41ce44db9c0f6c450a9d09"
     },
     {
-     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/Alkanes_retention_index.csv",
-     "sha256": "8766bcccd8edab7e2ed4cae0b151b18bad8ade6ec9349ebd04d919adfc861b81"
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/aplcms_aligned_peaks.csv",
+     "sha256": "ea2c1f96d19339634b346b55a3bfdb31389b6d9ed0b9a1862abc07bf967ef620"
     },
     {
-     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/Alkanes_ri.csv",
-     "sha256": "9818feb9573fb8e7829e338a4a6a3033c27f590eea3af327608f3ae7b080de7a"
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/csv/xcms_variable_metadata.csv",
+     "sha256": "1e56c0ea065ba89fde19076ecef5b23a60abb6154fc065f21635556973dbfdb4"
+    },
+    {
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/kovats/aplcms_aligned_peaks.npy",
+     "sha256": "daf07f5ebe7a3918c94fc92ff822585e7e3c1811e76c5f86ae7d001a8db9f456"
+    },
+    {
+     "path": "RECETOX-RIAssigner-6a306d8/tests/data/kovats/xcms_variable_metadata.npy",
+     "sha256": "1df80eb9cd793b2800ced96702c4a7d3888b9887056eb34c759379c89125ecd1"
     }
    ]
   },
@@ -314,6 +337,81 @@
      "url": "https://raw.githubusercontent.com/PyMassSpec/PyMassSpec/46b3c0f5fda102672b34c687f03934da97cc7d28/pyms-data/gc01_0812_066.cdf"
     }
    ]
+  }
+ },
+ "packages": {
+  "datasets": {
+   "title": "R datasets: airquality, iris, PlantGrowth, sleep, HairEyeColor",
+   "licence": "part of R 4.4.2 (GPL-2 or GPL-3)",
+   "citation": "help pages of the package, with the original sources"
+  },
+  "stats": {
+   "title": "Examples of the R help pages: depression scale, permeability, rounding first base (Hollander & Wolfe 1973), approval ratings (Agresti 1990), convictions of twins (Fisher 1935)",
+   "licence": "part of R 4.4.2 (GPL-2 or GPL-3)",
+   "citation": "wilcox.test, friedman.test, mcnemar.test, fisher.test"
+  },
+  "pROC": {
+   "title": "aSAH (pROC 1.18.5)",
+   "licence": "GPL-3 or later",
+   "citation": "Turck et al. 2010, Intensive Care Med 36:107"
+  },
+  "vegan": {
+   "title": "dune, varespec (vegan 2.6-10)",
+   "licence": "GPL-2",
+   "citation": "Jongman et al. 1987, Data Analysis in Community and Landscape Ecology; Väre et al. 1995, J Veg Sci 6:523"
+  },
+  "lme4": {
+   "title": "sleepstudy, Dyestuff, Dyestuff2 (lme4 1.1-36)",
+   "licence": "GPL-2 or later",
+   "citation": "Belenky et al. 2003, J Sleep Res 12:1; Davies & Goldsmith 1972; Box & Tiao 1973"
+  },
+  "nlme": {
+   "title": "Orthodont (nlme 3.1-166)",
+   "licence": "GPL-2 or later",
+   "citation": "Potthoff & Roy 1964, Biometrika 51:313"
+  },
+  "ISLR2": {
+   "title": "Khan (ISLR2 1.3-2)",
+   "licence": "GPL-2",
+   "citation": "Khan et al. 2001, Nat Med 7:673"
+  },
+  "multtest": {
+   "title": "golub (multtest 2.62.0)",
+   "licence": "LGPL",
+   "citation": "Golub et al. 1999, Science 286:531; Dudoit et al. 2002, JASA 97:77"
+  },
+  "pls": {
+   "title": "gasoline, yarn (pls 2.8-5)",
+   "licence": "GPL-2",
+   "citation": "Kalivas 1997, Chemom Intell Lab Syst 37:255; Swierenga et al. 1999, Chemom Intell Lab Syst 49:1"
+  },
+  "dcurves": {
+   "title": "df_binary (dcurves 0.5.0)",
+   "licence": "MIT",
+   "citation": "simulated data of the package"
+  },
+  "pmp": {
+   "title": "MTBLS79 as distributed with pmp 1.18.0",
+   "licence": "GPL-3",
+   "citation": "Kirwan et al. 2014, Sci Data 1:140012"
+  },
+  "ptw": {
+   "title": "gaschrom (ptw 1.9-16)",
+   "licence": "GPL-2 or later",
+   "citation": "Eilers 2004, Anal Chem 76:404"
+  },
+  "statpsych": {
+   "title": "Example of ci.spear (statpsych 1.7.0)",
+   "licence": "GPL-3",
+   "citation": "Bonett & Wright 2000, Psychometrika 65:23"
+  }
+ },
+ "not_used": {
+  "mendeley-copd-enose": {
+   "title": "Electronic nose dataset for COPD detection, version 5",
+   "licence": "CC BY 4.0",
+   "citation": "doi:10.17632/h5pcn99zw4.5",
+   "reason": "the server refused the download of the file (HTTP 403, twice)"
   }
  }
 }

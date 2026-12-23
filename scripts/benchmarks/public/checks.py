@@ -1253,6 +1253,35 @@ def _retention_index() -> dict[str, Any]:
     return {"ri": out["ri"].to_numpy()}
 
 
+RIASSIGNER = "riassigner/RECETOX-RIAssigner-6a306d8/tests/data/csv"
+PEAKS = ("aplcms_aligned_peaks", "xcms_variable_metadata")
+
+
+@check(
+    "retention_index_published",
+    "Preprocessing",
+    "Linear retention index",
+    "preprocess.gcms.retention_index",
+    "RIAssigner: 30 alkanes, two peak tables of GC-MS runs",
+    "published",
+    "RIAssigner 0.6.1, expected values of its tests",
+    CLOSED,
+    f"{RIASSIGNER}/Alkanes_20210325.csv",
+    *(f"{RIASSIGNER}/{name}.csv" for name in PEAKS),
+)
+def _retention_index_published() -> dict[str, Any]:
+    from breathlab.preprocess import gcms
+
+    alkanes = pd.read_csv(DATA / RIASSIGNER / "Alkanes_20210325.csv")
+    out = {}
+    for name in PEAKS:
+        rt = pd.read_csv(DATA / RIASSIGNER / f"{name}.csv")["rt"]
+        points = pd.DataFrame({"scan": range(len(rt)), "rt_s": rt, "mz": 50.0, "intensity": 1.0})
+        ri, _dropped = gcms.retention_index(points, alkanes["Carbon_Number"], 60 * alkanes["RT"])
+        out[name] = ri["ri"].to_numpy()[::25]
+    return out
+
+
 @check(
     "gaschrom_baseline",
     "Preprocessing",
@@ -1341,7 +1370,11 @@ for _name, _file in RAW.items():
         check(
             f"{_name}_{'spectra' if _reader == 'mzml' else 'chromatogram'}",
             "Reading files",
-            "Raw data, " + ("mzML" if _name.startswith("mzml") else "ANDI-MS netCDF"),
+            {
+                "gcms_mzml": "mzML, chromatogram",
+                "mzml": "mzML, spectra",
+                "andi_ms": "ANDI-MS netCDF",
+            }[_reader],
             f"io.readers, {_reader}",
             {"msdata": "msdata", "faahko": "faahKO", "pymassspec": "PyMassSpec"}[
                 _file.split("/")[0]
@@ -1357,7 +1390,7 @@ for _name, _file in RAW.items():
 @check(
     "andi_gcms_documented",
     "Reading files",
-    "Raw data, ANDI-MS netCDF",
+    "ANDI-MS netCDF",
     "io.readers, andi_ms",
     "PyMassSpec gc01_0812_066.cdf",
     "published",
