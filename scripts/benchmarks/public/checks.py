@@ -216,6 +216,7 @@ for _name in ("SmLs07", "SmLs08"):
     )(lambda n=_name: anova_f(f"nist-anova/{n}.dat"))
 
 
+# NoInt1 has no intercept: no step of breathlab fits such a model
 def ols(path: str, powers: int | None = None) -> dict[str, Any]:
     """Every slope of a linear model as the "group" of the adjusted comparison, the
     other terms as covariates (no moderation): ordinary least squares."""
@@ -240,6 +241,8 @@ for _name, _powers, _what in (
     ("Norris", None, "ozone monitors, 36 rows"),
     ("Longley", None, "employment, 16 rows, 6 collinear terms"),
     ("Wampler1", 5, "polynomial of degree 5"),
+    ("Pontius", 2, "load cells, polynomial of degree 2"),
+    ("Filip", 10, "polynomial of degree 10, numerically hard"),
 ):
     check(
         f"nist_{_name}",
