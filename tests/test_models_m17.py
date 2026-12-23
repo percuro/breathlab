@@ -254,7 +254,7 @@ def test_multiclass_permutation_and_classification() -> None:
 
     from breathlab.ml.cv import CVResult
     from breathlab.ml.evaluate import permutation_test
-    from breathlab.ml.multiclass import classification_tables
+    from breathlab.ml.multiclass import auc_table, classification_tables
 
     rng = np.random.default_rng(0)
     y = np.repeat([0, 1, 2], 10)
@@ -287,9 +287,55 @@ def test_multiclass_permutation_and_classification() -> None:
     measures = table.set_index("measure")
     assert measures.loc["balanced accuracy", "estimate"] > 0.6
     assert measures.loc["sensitivity a", "ci_method"] == "Wilson"
+    pooled = auc_table(result, 200, 1, 0.95).iloc[1]
+    assert pooled["ci_low"] < pooled["value"] <= pooled["ci_high"]
+    assert "(200 resamples)" in pooled["method"]
+
+
+def test_person_bootstrap_needs_every_class_of_the_data() -> None:
+    from breathlab.ml.evaluate import subject_bootstrap_ci
+
+    def share(rows: np.ndarray) -> float:
+        return float(np.mean(rows))
+
+    who = np.arange(12)
+    y = np.repeat([0, 1, 2], [5, 5, 2])
+    used = subject_bootstrap_ci(share, y, who, n_boot=400)[2]
+    # a resample misses the two persons of the rare class with (10/12)^12 = 0.11
+    assert 300 < used < 390
+    assert subject_bootstrap_ci(share, None, who, n_boot=400)[2] == 400
+    assert subject_bootstrap_ci(share, np.zeros(12), who, n_boot=50)[2] == 0  # one class
 
 
 # --- part E: continuous outcome --------------------------------------------------------
+def test_regression_table_has_person_bootstrap_intervals() -> None:
+    from breathlab.ml.cv import CVResult
+    from breathlab.ml.regression import regression_table
+
+    rng = np.random.default_rng(1)
+    value, who = rng.normal(50, 10, 60), np.arange(60)
+    pred = value + rng.normal(size=60) * 5
+    folds = [{"test_idx": who[i::5], "y_pred": pred[i::5]} for i in range(5)]
+    settings = CVSettings(outer_k=5, outer_repeats=1, task="regression")
+    result = CVResult(
+        row_ids=[str(i) for i in who],
+        y=value,
+        groups=who,
+        feature_names=["f"],
+        folds=folds,
+        settings=settings,
+        children=[],
+        label="m",
+        primary=True,
+        probabilistic=False,
+        contrast="c",
+        design="independent",
+    )
+    table = regression_table(result, 300, 1, 0.95)
+    assert (table["resamples"] == 300).all()
+    assert (table["ci_low"] < table["value"]).all() and (table["value"] < table["ci_high"]).all()
+
+
 def test_regression_models_in_the_nested_cv() -> None:
     from breathlab.ml.cv import regression_scores
     from breathlab.ml.steps import (

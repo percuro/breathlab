@@ -92,16 +92,14 @@ def test_threshold_rule_takes_the_fewest_false_alarms_with_tied_scores() -> None
     assert np.sum(control >= threshold) == 1  # 0.7 finds 18 of 20 cases with one
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="docs/VALIDATION_PUBLIC_DATA.md, section 5.11"
-)
 @pytest.mark.parametrize("outcome", ["three classes", "continuous"])
 def test_person_bootstrap_beyond_two_classes(outcome: str) -> None:
     from breathlab.ml.evaluate import subject_bootstrap_ci
 
     y = np.repeat([0.0, 1.0, 2.0], 10) if outcome == "three classes" else np.arange(30.0)
+    labels = y if outcome == "three classes" else None  # a continuous value has no classes
     low, high, used = subject_bootstrap_ci(
-        lambda rows: float(np.mean(y[rows])), y, np.arange(30), n_boot=50
+        lambda rows: float(np.mean(y[rows])), labels, np.arange(30), n_boot=50
     )
     assert used == 50
     assert low < high

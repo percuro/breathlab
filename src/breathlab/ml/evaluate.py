@@ -169,19 +169,21 @@ def subject_resamples(groups: np.ndarray, n_boot: int, seed: int) -> Iterator[np
 
 def subject_bootstrap_ci(
     statistic: Callable[[np.ndarray], float],
-    y: np.ndarray,
+    y: np.ndarray | None,
     groups: np.ndarray,
     n_boot: int = 2000,
     seed: int = 42,
     level: float = 0.95,
 ) -> tuple[float, float, int]:
-    """Percentile CI of ``statistic(row_indices)`` over subject resamples that contain
-    both classes and give a finite value (e.g. a model fit that converged); returns
-    (low, high, number of usable resamples)."""
+    """Percentile CI of ``statistic(row_indices)`` over subject resamples that give a
+    finite value (e.g. a model fit that converged); returns (low, high, number of usable
+    resamples). ``y``: class labels, of which a resample must contain every one that the
+    data have (two or more); None for a continuous outcome, which sets no condition."""
+    classes = 0 if y is None else max(2, len(np.unique(y)))
     values = [
         value
         for idx in subject_resamples(groups, n_boot, seed)
-        if len(np.unique(y[idx])) == 2 and np.isfinite(value := statistic(idx))
+        if (y is None or len(np.unique(y[idx])) == classes) and np.isfinite(value := statistic(idx))
     ]
     if not values:
         return np.nan, np.nan, 0

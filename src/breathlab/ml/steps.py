@@ -772,7 +772,7 @@ class EvalAuc(Step):
     outputs = {"table": StatTable, "figure": Figure}
     outcomes = frozenset({"binary", "multiclass"})
     Params = AucParams
-    version = "2"  # + average precision row
+    version = "3"  # person-bootstrap interval for several classes (0.3.0)
     evidence = (
         "delong1988",
         "sun2014",
@@ -1880,6 +1880,7 @@ class EvalRegression(Step):
     outputs = {"table": StatTable}
     Params = AucParams
     outcomes = frozenset({"continuous"})
+    version = "2"  # the person bootstrap gives intervals (0.3.0)
     evidence = ("archer2021",)
 
     def run(self, inputs: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
@@ -1893,7 +1894,7 @@ class EvalRegression(Step):
             "minus prediction (ideal 0); slope = value regressed on the prediction (ideal 1; "
             "< 1: predictions too extreme). Measures as named by Archer et al. 2021 for "
             f"validating models with a continuous outcome; {100 * p.level:.0f}% intervals "
-            "from a person bootstrap."
+            "from a person bootstrap (column resamples: how many could be used)."
         )
         values = {r["measure"]: r for r in table.to_dict("records")}
         facts = result_facts(

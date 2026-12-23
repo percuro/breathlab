@@ -37,9 +37,9 @@ def regression_table(result: CVResult, n_boot: int, seed: int, level: float) -> 
     point = regression_scores(y, pred)
     rows = []
     for name in MEASURES:
-        lo, hi, _n_ok = subject_bootstrap_ci(
+        lo, hi, n_ok = subject_bootstrap_ci(
             lambda idx, k=name: regression_scores(y[idx], pred[idx])[k],
-            y,
+            None,
             groups,
             n_boot,
             seed,
@@ -51,6 +51,7 @@ def regression_table(result: CVResult, n_boot: int, seed: int, level: float) -> 
                 "value": point[name],
                 "ci_low": lo,
                 "ci_high": hi,
+                "resamples": n_ok,
                 "ideal": {"r2": "1", "rmse": "0", "mae": "0", "citl": "0", "slope": "1"}[name],
             }
         )
