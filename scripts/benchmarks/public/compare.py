@@ -174,11 +174,16 @@ def run(out: Path) -> int:
         rows += rows_of(item, item.compute(), targets[item.id])
         if (seconds := time.perf_counter() - started) > 5:
             print(f"{item.id}: {seconds:.0f} s")
+    print(f"no data for {len(skipped)} checks")
+    return report(rows, out / "results.csv")
+
+
+def report(rows: list[dict[str, Any]], path: Path) -> int:
     frame = pd.DataFrame(rows)
-    out.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(out / "results.csv", index=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(path, index=False)
     done = frame.groupby("check")["agrees"].all()
-    print(f"{int(done.sum())} of {len(done)} checks agree; no data for {len(skipped)}")
+    print(f"{int(done.sum())} of {len(done)} checks agree, table in {path}")
     for _i, r in frame[~frame["agrees"]].iterrows():
         print(
             f"  {r['check']}.{r['quantity']}: target {r['target']:.10g}, breathlab "
@@ -187,27 +192,29 @@ def run(out: Path) -> int:
     return 0
 
 
-def falsify() -> int:
-    """Every target moved by twice its tolerance (plus rounding) must be reported."""
-    missed, tested = [], 0
-    for item in checks.CHECKS:
-        if not checks.available(item):
-            continue
-        got = item.compute()
-        for name, value in got.items():
-            true = np.atleast_1d(np.asarray(value, float))
-            wrong = copy.deepcopy(true)
-            i = int(np.flatnonzero(np.isfinite(true))[-1])  # the last one: every value counts
-            scale = abs(true[i]) or 1.0
-            t = item.tolerance
-            step = {
-                "digits": 2 * 10.0**-t.value * scale, "relative": 2 * t.value * scale + 2 * t.floor,
-                "printed": 2 * 10.0**-t.value, "absolute": 2 * t.value,
-            }[t.kind]  # fmt: skip
-            wrong[i] += step
-            tested += 1
-            if t.accepts(true, wrong):
-                missed.append(f"{item.id}.{name}")
+def unnoticed(item: checks.Check, got: dict[str, Any]) -> list[str]:
+    """Moves one value of every quantity by twice the tolerance (plus rounding) and
+    returns the quantities where the comparison does not report it."""
+    missed = []
+    for name, value in got.items():
+        true = np.atleast_1d(np.asarray(value, float))
+        wrong = copy.deepcopy(true)
+        i = int(np.flatnonzero(np.isfinite(true))[-1])  # the last one: every value counts
+        scale = abs(true[i]) or 1.0
+        t = item.tolerance
+        wrong[i] += {
+            "digits": 2 * 10.0**-t.value * scale, "relative": 2 * t.value * scale + 2 * t.floor,
+            "printed": 2 * 10.0**-t.value, "absolute": 2 * t.value,
+        }[t.kind]  # fmt: skip
+        if t.accepts(true, wrong):
+            missed.append(f"{item.id}.{name}")
+    return missed
+
+
+def falsify(pairs: list[tuple[checks.Check, dict[str, Any]]]) -> int:
+    """Every falsified target must be reported."""
+    missed = [name for item, got in pairs for name in unnoticed(item, got)]
+    tested = sum(len(got) for _item, got in pairs)
     print(f"{tested} falsified targets, {tested - len(missed)} noticed")
     for name in missed:
         print(f"  not noticed: {name}")
@@ -222,7 +229,9 @@ def main() -> int:
     if args.action == "collect":
         collect()
         return 0
-    return run(args.out) if args.action == "run" else falsify()
+    if args.action == "run":
+        return run(args.out)
+    return falsify([(c, c.compute()) for c in checks.CHECKS if checks.available(c)])
 
 
 if __name__ == "__main__":
