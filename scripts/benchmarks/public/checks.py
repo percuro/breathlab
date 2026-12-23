@@ -1275,7 +1275,7 @@ def _retention_index_published() -> dict[str, Any]:
     alkanes = pd.read_csv(DATA / RIASSIGNER / "Alkanes_20210325.csv")
     out = {}
     for name in PEAKS:
-        rt = pd.read_csv(DATA / RIASSIGNER / f"{name}.csv")["rt"]
+        rt = np.sort(pd.read_csv(DATA / RIASSIGNER / f"{name}.csv")["rt"].to_numpy())
         points = pd.DataFrame({"scan": range(len(rt)), "rt_s": rt, "mz": 50.0, "intensity": 1.0})
         ri, _dropped = gcms.retention_index(points, alkanes["Carbon_Number"], 60 * alkanes["RT"])
         out[name] = ri["ri"].to_numpy()[::25]

@@ -209,7 +209,7 @@ def published_indices(folder: Path) -> dict[str, Any]:
     alkanes = 60 * column("Alkanes_20210325.csv", "RT")
     out = {}
     for name in ("aplcms_aligned_peaks", "xcms_variable_metadata"):
-        rt = column(f"{name}.csv", "rt")
+        rt = np.sort(column(f"{name}.csv", "rt"))  # the published values are in this order
         ri = np.load(folder / "kovats" / f"{name}.npy", allow_pickle=False)
         inside = (rt >= alkanes.min()) & (rt <= alkanes.max())
         out[name] = ri[inside][::25].tolist()
