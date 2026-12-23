@@ -229,9 +229,12 @@ def ols(path: str, powers: int | None = None) -> dict[str, Any]:
     out: dict[str, Any] = {"B": [], "se": []}
     for j in range(x.shape[1]):
         rest = pd.DataFrame(np.delete(x, j, axis=1)).rename(columns=str)
-        result, _info = adjusted_screen(
-            pd.DataFrame({"y": y}), pd.Series(x[:, j]), rest, moderate=False
-        )
+        try:
+            result, _info = adjusted_screen(
+                pd.DataFrame({"y": y}), pd.Series(x[:, j]), rest, moderate=False
+            )
+        except ValueError:  # refused: no value to compare
+            return {key: np.full(x.shape[1], np.nan) for key in out}
         out["B"].append(float(result["effect"][0]))
         out["se"].append(float(result["se"][0]))
     return out

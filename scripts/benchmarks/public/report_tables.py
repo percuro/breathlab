@@ -30,14 +30,14 @@ RESULTS = checks.DATA / "results"
 
 # comparison -> number of the limitation in section 5 of the report
 NOTES = {
-    "nist_SmLs07": 1, "nist_SmLs08": 1, "plant_growth": 2, "golub_constant": 3,
-    "sacurine_constant.adjusted": 3, "khan_q0.5": 4, "khan_q0.9": 4, "khan_q0.99": 4,
-    "dyestuff": 5, "dyestuff_shifted": 5, "wdbc.compare": 6, "gaschrom_align": 7,
-    "andi_lcms_ko15_chromatogram": 8, "andi_lcms_wt15_chromatogram": 8,
-    "DeLong interval of the AUC": 9,
+    "nist_SmLs07": 1, "nist_SmLs08": 1, "nist_Filip": 2, "plant_growth": 3,
+    "golub_constant": 4, "sacurine_constant.adjusted": 4, "khan_q0.5": 5, "khan_q0.9": 5,
+    "khan_q0.99": 5, "dyestuff": 6, "dyestuff_shifted": 6, "wdbc.compare": 7,
+    "gaschrom_align": 8, "andi_lcms_ko15_chromatogram": 9, "andi_lcms_wt15_chromatogram": 9,
+    "DeLong interval of the AUC": 10,
 }  # fmt: skip
-# limitations found by reading the code, without a comparison above
-STEP_NOTES = {"eval.regression": 10, "eval.auc": 10, "features.room_air": 11}
+# seen in the whole runs, but not as a deviation: an interval that is not there
+STEP_NOTES = {"eval.regression": 11, "eval.auc": 11}
 
 # step -> comparisons (level B and A) and simulations (level C) that cover its numbers
 EVIDENCE: dict[str, tuple[list[str], list[str]]] = {
@@ -47,7 +47,7 @@ EVIDENCE: dict[str, tuple[list[str], list[str]]] = {
     "gcms.grid": (["gcms_grid"], []),
     "gcms.targeted": (["gcms_targeted"], []),
     "gcms.baseline": (["gaschrom_baseline"], []),
-    "gcms.retention_index": (["retention_index"], []),
+    "gcms.retention_index": (["retention_index*"], []),
     "gcms.align": (["gaschrom_align"], []),
     "ims.align": (["gaschrom_align"], []),
     "ms.scan_normalise": (["ms_profile"], []),
@@ -83,8 +83,8 @@ EVIDENCE: dict[str, tuple[list[str], list[str]]] = {
         ["mixed model*"],
     ),
     "explain.adjusted": (
-        ["*.adjusted", "nist_Norris", "nist_Longley", "nist_Wampler1", "golub", "golub_twelve",
-         "golub_constant", "sacurine_adjusted"],
+        ["*.adjusted", "nist_Norris", "nist_Longley", "nist_Wampler1", "nist_Pontius",
+         "nist_Filip", "golub", "golub_twelve", "golub_constant", "sacurine_adjusted"],
         ["moderated t-test*"],
     ),
     "explain.correlation": (
@@ -96,8 +96,8 @@ EVIDENCE: dict[str, tuple[list[str], list[str]]] = {
         ["*.oof_cv*"],
         ["nested cross-validation*", "replicates of a person*", "rows of a person*"],
     ),
-    "model.log": (["*.oof_cv*"], []),
-    "model.scale": (["*.oof_cv*"], []),
+    "model.log": (["{wdbc,sonar,khan,gas_drift}.oof_cv*"], []),
+    "model.scale": (["{wdbc,sonar,khan,gas_drift}.oof_cv*"], []),
     "model.lda": ([f"{name}.oof_cv" for name in ("wdbc", "sonar", "khan", "gas_drift")], []),
     "model.rf": (["*.oof_cv_rf"], []),
     "model.svm": (["*.oof_cv_svm"], []),
@@ -160,21 +160,20 @@ def grouped(frame: pd.DataFrame) -> pd.DataFrame:
             {
                 **{k: first[k] for k in ("area", "method", "function", "data", "origin",
                                          "reference", "tolerance", "unit")},
-                "check": name, "quantities": len(part), "values": int(part["values"].sum()),
-                "worst": worst, "agrees": bool(part["agrees"].all()),
+                "check": name, "values": int(part["values"].sum()), "worst": worst,
+                "missing": bool((part["breathlab"].isna() & ~part["agrees"]).any()),
+                "agrees": bool(part["agrees"].all()),
             }
         )  # fmt: skip
     return pd.DataFrame(rows)
 
 
 def deviation(row: pd.Series) -> str:
+    if row["missing"]:
+        return "no value"
     if row["unit"] == "digits":
         return f"{row['worst']:.1f} digits"
-    if row["worst"] == float("inf"):
-        return "no value"
-    if row["worst"] == 0:
-        return "0"
-    return f"{row['worst']:.1e}"
+    return f"{row['worst']:.1e}" if row["worst"] >= 1e-12 else "< 1e-12"
 
 
 def verdict(name: str, agrees: bool) -> str:
@@ -224,19 +223,19 @@ def simulations_table(simulated: pd.DataFrame) -> str:
     return markdown(head, rows)
 
 
-def executed() -> set[str]:
-    """Steps of the finished whole runs."""
-    out: set[str] = set()
+def executed() -> dict[str, set[str]]:
+    """Whole run -> its steps, of the finished runs."""
+    out: dict[str, set[str]] = {}
     for status in (checks.DATA / "runs").glob("*/out/*/status.json"):
         if json.loads(status.read_text(encoding="utf-8"))["state"] == "done":
             config = yaml.safe_load(status.with_name("config.yaml").read_text(encoding="utf-8"))
-            nodes = [config["pipeline"]]
+            steps, nodes = out.setdefault(status.parents[2].name, set()), [config["pipeline"]]
             while nodes:
                 node = nodes.pop()
                 if isinstance(node, dict):
                     name = node.get("use") or node.get("step")
                     if isinstance(name, str):
-                        out.add(name)
+                        steps.add(name)
                     nodes += node.values()
                 elif isinstance(node, list):
                     nodes += node
@@ -250,6 +249,7 @@ def steps_of(
 
     load_steps()
     done = executed()
+    done["gas_drift_later"] |= {"model.freeze"}  # applies the model frozen in gas_drift
     agrees = {
         **dict(zip(single["check"], single["agrees"], strict=True)),
         **dict(zip(whole["check"], whole["agrees"], strict=True)),
@@ -270,10 +270,14 @@ def steps_of(
         missing = {whole.loc[i, "check"] for i in used.index[used == step]} - set(names)
         if missing:
             raise SystemExit(f"EVIDENCE: {step} lacks {sorted(missing)}")
+        ran = {project for project, steps in done.items() if step in steps}
+        runs = [n for n in names if n in set(whole["check"])]
+        if strange := [n for n in runs if n.split(".")[0] not in ran]:
+            raise SystemExit(f"EVIDENCE: {step} did not run in {strange}")
         out[step] = {
-            "whole": [n for n in names if n in set(whole["check"])],
+            "whole": runs,
             "single": [n for n in names if n in set(single["check"])],
-            "chance": chance, "notes": sorted(notes), "ran": step in done,
+            "chance": chance, "notes": sorted(notes), "ran": bool(ran),
         }  # fmt: skip
     return out
 
@@ -324,7 +328,7 @@ def summary(single: pd.DataFrame, whole: pd.DataFrame, simulated: pd.DataFrame, 
         f"({certified}) or published ({len(published) - certified}); the others were computed "
         "with R or with own code that uses nothing of breathlab. "
         f"{len(covered)} of the {len(steps)} registered steps are covered, {clean} of them "
-        "without a known limitation."
+        "without a limitation in section 5."
     )
 
 
@@ -356,7 +360,8 @@ def blocks() -> dict[str, str]:
         "steps": steps_table(steps),
         "not covered": not_covered(steps),
         "data": data_table(),
-        "versions": ", ".join(f"{k} {v}" for k, v in versions.items()) + ".",
+        "versions": ", ".join([versions.pop("R")] + [f"{k} {v}" for k, v in versions.items()])
+        + ".",
     }
 
 

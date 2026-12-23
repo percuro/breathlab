@@ -1,7 +1,7 @@
 {
  "downloads": {
   "nist-anova": {
-   "title": "NIST StRD Analysis of Variance datasets (SiRstv, SmLs01-09, AtmWtAg)",
+   "title": "NIST StRD Analysis of Variance datasets SiRstv, AtmWtAg, SmLs01, 02, 04, 05, 07, 08",
    "licence": "No licence on the StRD pages; nist.gov: information on NIST sites is public information and may be distributed or copied, unless marked as copyrighted",
    "licence_url": "https://www.itl.nist.gov/div898/strd/general/disclaim.html",
    "citation": "NIST Statistical Reference Datasets, https://www.itl.nist.gov/div898/strd/",
@@ -27,11 +27,6 @@
      "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs02.dat"
     },
     {
-     "path": "SmLs03.dat",
-     "sha256": "e18404d0628b78670580b230a3a3b6cd997d959d00f92a2883a4da942b19377a",
-     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs03.dat"
-    },
-    {
      "path": "SmLs04.dat",
      "sha256": "1308eb1581f28ce6c9de4ca9520fcc729f916c34f1f9dee10fb6e6581e5b4ce7",
      "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs04.dat"
@@ -42,11 +37,6 @@
      "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs05.dat"
     },
     {
-     "path": "SmLs06.dat",
-     "sha256": "0c0f09a2df05f2e9db5324a6aaeed85647651e874e9f5c3892b8f29fc4a200f7",
-     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs06.dat"
-    },
-    {
      "path": "SmLs07.dat",
      "sha256": "fd95c510aa8b3ce7f67ddd32846ccead7d9abae441790336c6fb0fcb0ae3558f",
      "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs07.dat"
@@ -55,17 +45,12 @@
      "path": "SmLs08.dat",
      "sha256": "87dd38dfffeb65d39dbe3e8ba73bd16644fc396c1aad03fc0295225f3ba6aef9",
      "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs08.dat"
-    },
-    {
-     "path": "SmLs09.dat",
-     "sha256": "f4688c5a0d5690fc86fa27e0c5a265eef0b24641e74af27aa72d9615084dd13f",
-     "url": "https://www.itl.nist.gov/div898/strd/anova/SmLs09.dat"
     }
    ],
    "short_licence": "public information (nist.gov), no licence stated"
   },
   "nist-lls": {
-   "title": "NIST StRD Linear Least Squares datasets (Norris, Longley, Pontius, NoInt1, Wampler1, Filip)",
+   "title": "NIST StRD Linear Least Squares datasets Norris, Pontius, Longley, Wampler1, Filip",
    "licence": "No licence on the StRD pages; nist.gov: information on NIST sites is public information and may be distributed or copied, unless marked as copyrighted",
    "licence_url": "https://www.itl.nist.gov/div898/strd/general/disclaim.html",
    "citation": "NIST Statistical Reference Datasets, https://www.itl.nist.gov/div898/strd/",
@@ -79,11 +64,6 @@
      "path": "Longley.dat",
      "sha256": "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea",
      "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Longley.dat"
-    },
-    {
-     "path": "NoInt1.dat",
-     "sha256": "d8234c428dedaa9de23b67df7d04aeee83befae73ceb6b38321b224955a9b667",
-     "url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/NoInt1.dat"
     },
     {
      "path": "Norris.dat",
@@ -104,7 +84,7 @@
    "short_licence": "public information (nist.gov), no licence stated"
   },
   "nist-univ": {
-   "title": "NIST StRD Univariate datasets (PiDigits, Lottery, Michelso, NumAcc4)",
+   "title": "NIST StRD Univariate dataset (Lottery)",
    "licence": "No licence on the StRD pages; nist.gov: information on NIST sites is public information and may be distributed or copied, unless marked as copyrighted",
    "licence_url": "https://www.itl.nist.gov/div898/strd/general/disclaim.html",
    "citation": "NIST Statistical Reference Datasets, https://www.itl.nist.gov/div898/strd/",
@@ -201,7 +181,7 @@
    ]
   },
   "sacurine": {
-   "title": "ropls 1.38.0 (Bioconductor 3.20): sacurine example files",
+   "title": "sacurine (ropls 1.38.0, Bioconductor 3.20)",
    "licence": "CeCILL",
    "licence_url": "https://bioconductor.org/packages/3.20/bioc/html/ropls.html",
    "citation": "Thevenot et al. 2015, J Proteome Res 14:3322 (data of the Bioconductor package ropls)",
@@ -226,7 +206,7 @@
    ]
   },
   "faahko": {
-   "title": "faahKO 1.46.0 (Bioconductor 3.20), Saghatelian et al. (2004) FAAH knockout LC/MS data",
+   "title": "ko15.CDF, wt15.CDF (faahKO 1.46.0, Bioconductor 3.20)",
    "licence": "LGPL",
    "licence_url": "https://bioconductor.org/packages/3.20/data/experiment/html/faahKO.html",
    "citation": "Saghatelian et al. 2004, Biochemistry 43:14332 (Bioconductor package faahKO)",
@@ -247,7 +227,7 @@
    ]
   },
   "msdata": {
-   "title": "msdata 0.46.0 (Bioconductor 3.20), Various Mass Spectrometry raw data example files",
+   "title": "Four mzML files (msdata 0.46.0, Bioconductor 3.20)",
    "licence": "GPL (>= 2)",
    "licence_url": "https://bioconductor.org/packages/3.20/data/experiment/html/msdata.html",
    "citation": "Bioconductor package msdata",
@@ -276,7 +256,7 @@
    ]
   },
   "riassigner": {
-   "title": "RECETOX RIAssigner v0.6.1 (GitHub release tag): LICENSE and tests/data",
+   "title": "RECETOX RIAssigner v0.6.1: test data (alkanes, two peak tables with retention indices)",
    "licence": "MIT",
    "licence_url": "https://github.com/RECETOX/RIAssigner",
    "citation": "Hecht et al. 2022, J Open Source Softw 7:4337",
@@ -309,7 +289,7 @@
    ]
   },
   "epir": {
-   "title": "epiR 3.0.3 (CRAN), Tools for the Analysis of Epidemiological Data",
+   "title": "Example of epi.tests (epiR 3.0.3, CRAN)",
    "licence": "GPL (>= 2)",
    "licence_url": "https://cran.r-project.org/package=epiR",
    "citation": "CRAN package epiR, example of epi.tests",
