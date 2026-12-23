@@ -5,8 +5,11 @@
 Nothing of breathlab and nothing of the libraries it reads with (pyteomics, lxml,
 scipy). mzML: every spectrum of MS level 1 is decoded by hand; netCDF: the header of the
 classic format is parsed here. Writes ``readers.json`` next to the values of
-``reference.R``. (The total intensity recorded in the netCDF files is no target: it is
-about a fifth lower than the sum of the points in the same files.)
+``reference.R``.
+
+The two LC-MS files of faahKO are cut-down copies of the originals: ``scan_index`` fits
+the points that are left, ``point_count`` and ``total_intensity`` still describe the
+originals. The scans are therefore cut at ``scan_index``.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ MZML = {
     "ce_ms": "msdata/msdata/inst/CE-MS/CEMS_10ppm.mzML",
 }
 CDF = {
+    "gcms": "pymassspec/gc01_0812_066.cdf",
     "lcms_ko15": "faahko/faahKO/inst/cdf/KO/ko15.CDF",
     "lcms_wt15": "faahko/faahKO/inst/cdf/WT/wt15.CDF",
 }
@@ -129,11 +133,11 @@ def main() -> int:
     out = {f"mzml_{name}": summary(scans_of_mzml(data / file)) for name, file in MZML.items()}
     for name, file in CDF.items():
         v = variables_of_cdf((data / file).read_bytes())
-        start, count = v["scan_index"], v["point_count"]
+        start = [int(s) for s in v["scan_index"]]
         scans = [
-            (float(t), v["mass_values"][s : s + n].astype(float),
-             v["intensity_values"][s : s + n].astype(float))
-            for t, s, n in zip(v["scan_acquisition_time"], start, count, strict=True)
+            (float(t), v["mass_values"][s:e].astype(float),
+             v["intensity_values"][s:e].astype(float))
+            for t, s, e in zip(v["scan_acquisition_time"], start, [*start[1:], None], strict=True)
         ]  # fmt: skip
         out[f"andi_{name}"] = summary(scans)
     path = data / "r-packages" / "readers.json"

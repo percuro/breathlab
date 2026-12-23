@@ -1303,17 +1303,22 @@ RAW = {
     "mzml_ion_trap": "msdata/msdata/inst/iontrap/extracted.mzML",
     "mzml_fticr": "msdata/msdata/inst/fticr-mzML/ham4/HAM004_641fE_14-11-07--Exp1.extracted.mzML",
     "mzml_ce_ms": "msdata/msdata/inst/CE-MS/CEMS_10ppm.mzML",
+    "andi_gcms": "pymassspec/gc01_0812_066.cdf",
     "andi_lcms_ko15": "faahko/faahKO/inst/cdf/KO/ko15.CDF",
     "andi_lcms_wt15": "faahko/faahKO/inst/cdf/WT/wt15.CDF",
 }
 
 
 def read_raw(name: str, reader: str) -> dict[str, Any]:
-    from breathlab.io.readers.base import get_reader
+    from breathlab.io.readers.base import ReaderError, get_reader
 
     cls = get_reader(reader)
     assert cls is not None
-    signal = cls(**({"tic_cutoff": 0.0} if reader == "mzml" else {})).read(DATA / RAW[name]).signal
+    try:
+        reading = cls(**({"tic_cutoff": 0.0} if reader == "mzml" else {})).read(DATA / RAW[name])
+    except ReaderError:  # refused: no value to compare
+        return dict.fromkeys(expected()[f"{name}_chromatogram"], np.nan)
+    signal = reading.signal
     points = signal[signal["intensity"] > 0]
     mz, intensity = points["mz"].to_numpy(float), points["intensity"].to_numpy(float)
     out = {
@@ -1338,12 +1343,46 @@ for _name, _file in RAW.items():
             "Reading files",
             "Raw data, " + ("mzML" if _name.startswith("mzml") else "ANDI-MS netCDF"),
             f"io.readers, {_reader}",
-            ("msdata " if _name.startswith("mzml") else "faahKO ") + Path(_file).name,
+            {"msdata": "msdata", "faahko": "faahKO", "pymassspec": "PyMassSpec"}[
+                _file.split("/")[0]
+            ]
+            + f" {Path(_file).name}",
             "computed",
             "own decoding of the file (reference_readers.py)",
             CLOSED,
             _file,
         )(partial(read_raw, _name, _reader))
+
+
+@check(
+    "andi_gcms_documented",
+    "Reading files",
+    "Raw data, ANDI-MS netCDF",
+    "io.readers, andi_ms",
+    "PyMassSpec gc01_0812_066.cdf",
+    "published",
+    "PyMassSpec documentation, Reading ANDI GC-MS data",
+    printed(3),
+    RAW["andi_gcms"],
+)
+def _andi_documented() -> dict[str, Any]:
+    from breathlab.io.readers.base import get_reader
+
+    cls = get_reader("andi_ms")
+    assert cls is not None
+    signal = cls().read(DATA / RAW["andi_gcms"]).signal
+    scans, first = signal.groupby("scan"), signal[signal["scan"] == signal["scan"].min()]
+    seconds, points = scans["rt_s"].first().to_numpy(), scans.size().to_numpy()
+    return {
+        "scans": len(seconds),
+        "first_times": seconds[:10],
+        "last_time": seconds[-1],
+        "time_step_min_max": [np.diff(seconds).mean(), signal["mz"].min(), signal["mz"].max()],
+        "first_scan_mz": first["mz"][:10],
+        "first_scan_intensity": first["intensity"][:10],
+        "first_scan_last_mz": first["mz"].max(),
+        "points_per_scan": [np.rint(points.mean()), np.rint(np.median(points))],  # as printed
+    }
 
 
 # --- stability of a selection ---------------------------------------------------------

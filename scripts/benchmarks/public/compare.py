@@ -7,8 +7,9 @@
 ``collect`` writes the certified and printed numbers below and the values of
 ``reference.R`` and ``reference_readers.py`` to
 ``tests/fixtures/reference_public/expected.json``. ``run`` computes every check of
-``checks.py`` and writes ``results.csv`` to the folder ``--out``. ``falsify`` moves every
-target by a little more than its tolerance and expects every check to notice.
+``checks.py``, writes ``results.csv`` to the folder ``--out`` and then makes the
+counter-check: every target is moved by a little more than its tolerance, and every
+check has to notice.
 """
 
 from __future__ import annotations
@@ -31,6 +32,21 @@ import checks
 # Certified values of the NIST StRD .dat files (B and se without the intercept, which
 # breathlab does not report), numbers printed in publications and package examples
 PRINTED: dict[str, dict[str, Any]] = {
+    "andi_gcms_documented": {
+        "scans": 9865,
+        "first_times": [305.582, 305.958, 306.333, 306.707, 307.084, 307.459, 307.834, 308.21,
+                        308.585, 308.96],
+        "last_time": 4007.721,
+        "time_step_min_max": [0.37531822789943226, 50.0, 599.9000244140625],
+        "first_scan_mz": [50.099998474121094, 51.099998474121094, 53.099998474121094,
+                          54.20000076293945, 55.099998474121094, 56.20000076293945,
+                          57.20000076293945, 58.20000076293945, 59.099998474121094,
+                          60.099998474121094],
+        "first_scan_intensity": [22128, 10221, 31400, 27352, 65688, 55416, 75192, 112688,
+                                 152256, 21896],
+        "first_scan_last_mz": 599.4000244140625,
+        "points_per_scan": [56, 40],
+    },
     "nist_SiRstv": {"F": 1.18046237440255, "R2": 0.190999039051129},
     "nist_AtmWtAg": {"F": 15.9467335677930, "R2": 0.257426544538321},
     **{f"nist_SmLs0{i}": {"F": 21.0, "R2": 0.482758620689655} for i in (1, 4, 7)},
@@ -173,17 +189,19 @@ def rows_of(item: checks.Check, got: dict[str, Any], want: dict[str, Any]) -> li
 
 def run(out: Path) -> int:
     targets = checks.expected()
-    rows, skipped = [], []
+    rows, pairs, skipped = [], [], []
     for item in checks.CHECKS:
         if not checks.available(item):
             skipped.append(item.id)
             continue
         started = time.perf_counter()
-        rows += rows_of(item, item.compute(), targets[item.id])
+        pairs.append((item, item.compute()))
+        rows += rows_of(*pairs[-1], targets[item.id])
         if (seconds := time.perf_counter() - started) > 5:
             print(f"{item.id}: {seconds:.0f} s")
     print(f"no data for {len(skipped)} checks")
-    return report(rows, out / "results.csv")
+    report(rows, out / "results.csv")
+    return falsify(pairs)
 
 
 def report(rows: list[dict[str, Any]], path: Path) -> int:
@@ -231,15 +249,13 @@ def falsify(pairs: list[tuple[checks.Check, dict[str, Any]]]) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("action", choices=["collect", "run", "falsify"])
+    parser.add_argument("action", choices=["collect", "run"])
     parser.add_argument("--out", type=Path, default=checks.DATA / "results")
     args = parser.parse_args()
     if args.action == "collect":
         collect()
         return 0
-    if args.action == "run":
-        return run(args.out)
-    return falsify([(c, c.compute()) for c in checks.CHECKS if checks.available(c)])
+    return run(args.out)
 
 
 if __name__ == "__main__":

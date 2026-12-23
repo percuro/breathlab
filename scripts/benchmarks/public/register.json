@@ -301,6 +301,19 @@
      "sha256": "8b063ef270a7f6841ed12b6e48ef24febe72250dcf93596d2114f47f60943890"
     }
    ]
+  },
+  "pymassspec": {
+   "title": "PyMassSpec example data, GC-MS run gc01_0812_066 (ANDI-MS netCDF)",
+   "licence": "GPL-2.0",
+   "licence_url": "https://github.com/PyMassSpec/PyMassSpec/blob/46b3c0f5fda102672b34c687f03934da97cc7d28/LICENSE",
+   "citation": "PyMassSpec, https://github.com/PyMassSpec/PyMassSpec; documented values: https://pymassspec.readthedocs.io, Reading ANDI GC-MS data",
+   "files": [
+    {
+     "path": "gc01_0812_066.cdf",
+     "sha256": "4485640150356b975ad77896ff63002f354a52730c79d7f6579f4024862d24e8",
+     "url": "https://raw.githubusercontent.com/PyMassSpec/PyMassSpec/46b3c0f5fda102672b34c687f03934da97cc7d28/pyms-data/gc01_0812_066.cdf"
+    }
+   ]
   }
  }
 }
