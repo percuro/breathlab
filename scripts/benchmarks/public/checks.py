@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -1269,6 +1269,81 @@ def _gaschrom_baseline() -> dict[str, Any]:
 
     y = table("gaschrom").iloc[:, 0].to_numpy(float)
     return {"z": gcms.asls(y, 1e7, 0.001, 50)[::100]}
+
+
+@check(
+    "gaschrom_align",
+    "Preprocessing",
+    "Alignment of two runs by parametric time warping",
+    "preprocess.gcms.fit_warp",
+    "ptw gaschrom, runs 1 and 16",
+    "computed",
+    "R ptw (correlation of the two runs before and after)",
+    Tolerance("absolute", 0.02),  # the same polynomial, another scaling of the residuals
+    package("gaschrom"),
+)
+def _gaschrom_align() -> dict[str, Any]:
+    from breathlab.preprocess import gcms
+
+    y = table("gaschrom").to_numpy(float)
+    t = np.arange(len(y), dtype=float)
+    first, last = y[:, 0], y[:, 15]
+    warped = gcms.fit_warp((t, last), (t, first), 2)(t)
+    inside = (warped >= t[0]) & (warped <= t[-1])
+    moved = np.interp(warped[inside], t, last)
+    return {
+        "before": np.corrcoef(first, last)[0, 1],
+        "after": np.corrcoef(first[inside], moved)[0, 1],
+    }
+
+
+# --- reading files --------------------------------------------------------------------
+RAW = {
+    "mzml_tof": "msdata/msdata/inst/microtofq/MM14.mzML",
+    "mzml_ion_trap": "msdata/msdata/inst/iontrap/extracted.mzML",
+    "mzml_fticr": "msdata/msdata/inst/fticr-mzML/ham4/HAM004_641fE_14-11-07--Exp1.extracted.mzML",
+    "mzml_ce_ms": "msdata/msdata/inst/CE-MS/CEMS_10ppm.mzML",
+    "andi_lcms_ko15": "faahko/faahKO/inst/cdf/KO/ko15.CDF",
+    "andi_lcms_wt15": "faahko/faahKO/inst/cdf/WT/wt15.CDF",
+}
+
+
+def read_raw(name: str, reader: str) -> dict[str, Any]:
+    from breathlab.io.readers.base import get_reader
+
+    cls = get_reader(reader)
+    assert cls is not None
+    signal = cls(**({"tic_cutoff": 0.0} if reader == "mzml" else {})).read(DATA / RAW[name]).signal
+    points = signal[signal["intensity"] > 0]
+    mz, intensity = points["mz"].to_numpy(float), points["intensity"].to_numpy(float)
+    out = {
+        "points": len(points),
+        "intensity": intensity.sum(),
+        "weighted_mz": (mz * intensity).sum() / intensity.sum(),
+        "base_peak_mz": mz[np.argmax(intensity)],
+    }
+    if reader == "mzml":  # empty scans are not counted there
+        return out
+    scans = signal.groupby("scan")
+    total, times = scans["intensity"].sum().to_numpy(), scans["rt_s"].first().to_numpy()
+    step = max(len(total) // 40, 1)
+    seconds = [times[0], times[-1]]
+    return {**out, "scans": len(total), "seconds": seconds, "scan_intensity": total[::step]}
+
+
+for _name, _file in RAW.items():
+    for _reader in ("gcms_mzml", "mzml") if _name.startswith("mzml") else ("andi_ms",):
+        check(
+            f"{_name}_{'spectra' if _reader == 'mzml' else 'chromatogram'}",
+            "Reading files",
+            "Raw data, " + ("mzML" if _name.startswith("mzml") else "ANDI-MS netCDF"),
+            f"io.readers, {_reader}",
+            ("msdata " if _name.startswith("mzml") else "faahKO ") + Path(_file).name,
+            "computed",
+            "own decoding of the file (reference_readers.py)",
+            CLOSED,
+            _file,
+        )(partial(read_raw, _name, _reader))
 
 
 # --- stability of a selection ---------------------------------------------------------

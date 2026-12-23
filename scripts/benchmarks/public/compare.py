@@ -5,10 +5,10 @@
     uv run python scripts/benchmarks/public/compare.py falsify    # counter-check
 
 ``collect`` writes the certified and printed numbers below and the values of
-``reference.R`` to ``tests/fixtures/reference_public/expected.json``. ``run`` computes
-every check of ``checks.py`` and writes ``results.csv`` to the folder ``--out``.
-``falsify`` moves every target by a little more than its tolerance and expects every
-check to notice.
+``reference.R`` and ``reference_readers.py`` to
+``tests/fixtures/reference_public/expected.json``. ``run`` computes every check of
+``checks.py`` and writes ``results.csv`` to the folder ``--out``. ``falsify`` moves every
+target by a little more than its tolerance and expects every check to notice.
 """
 
 from __future__ import annotations
@@ -115,6 +115,7 @@ def from_r(ref: dict[str, Any]) -> dict[str, dict[str, Any]]:
     out["mtbls79_pqn"] = ref["mtbls79_pqn"]
     out["retention_index"] = _pick(ref["retention_index"], "ri")
     out["gaschrom_baseline"] = _pick(ref["gaschrom_baseline"], "z")
+    out["gaschrom_align"] = ref["gaschrom_align"]
     out["stability"] = _pick(ref["stability"], "phi")
     out["stability_input"] = _pick(ref["stability"], "selections")
     return out
@@ -133,6 +134,13 @@ def _number(value: Any) -> Any:
 def collect() -> None:
     ref = json.loads((checks.DATA / "r-packages" / "reference.json").read_text(encoding="utf-8"))
     targets = {**PRINTED, **_number(from_r(ref))}
+    folder = checks.DATA / "r-packages"
+    for name, block in json.loads((folder / "readers.json").read_text(encoding="utf-8")).items():
+        targets[f"{name}_chromatogram"] = block
+        if name.startswith("mzml"):
+            targets[f"{name}_spectra"] = _pick(
+                block, "points", "intensity", "weighted_mz", "base_peak_mz"
+            )
     for name in ("SmLs07", "SmLs08"):
         targets[f"nist_{name}_stored"] = checks.exact_f(f"nist-anova/{name}.dat")
     missing = {c.id for c in checks.CHECKS} - set(targets)
