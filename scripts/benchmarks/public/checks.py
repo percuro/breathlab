@@ -14,6 +14,7 @@ import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from fractions import Fraction
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -184,6 +185,37 @@ for _name, _what in ANOVA.items():
     )(lambda n=_name: anova_f(f"nist-anova/{n}.dat"))
 
 
+def exact_f(path: str) -> dict[str, Any]:
+    """F and R² of the numbers as the computer stores them, in exact fractions: for
+    1000000000000.4 the nearest double is off by up to 6e-5, which no program can undo."""
+    rows = nist_rows(path)
+    values = [Fraction(float(v)) for v in rows[:, 1]]
+    mean = sum(values) / len(values)
+    total = sum((v - mean) ** 2 for v in values)
+    within, groups = Fraction(0), np.unique(rows[:, 0])
+    for g in groups:
+        part = [v for v, code in zip(values, rows[:, 0], strict=True) if code == g]
+        centre = sum(part) / len(part)
+        within += sum((v - centre) ** 2 for v in part)
+    between, k = total - within, len(groups)
+    f = (between / (k - 1)) / (within / (len(values) - k))
+    return {"F": float(f), "R2": float(between / total)}
+
+
+for _name in ("SmLs07", "SmLs08"):
+    check(
+        f"nist_{_name}_stored",
+        "Group differences",
+        "One-way ANOVA F through PERMANOVA",
+        "stats.multivariate.pseudo_f",
+        f"NIST {_name} as stored in double precision",
+        "computed",
+        "exact fractions of the stored numbers",
+        CERTIFIED,
+        f"nist-anova/{_name}.dat",
+    )(lambda n=_name: anova_f(f"nist-anova/{n}.dat"))
+
+
 def ols(path: str, powers: int | None = None) -> dict[str, Any]:
     """Every slope of a linear model as the "group" of the adjusted comparison, the
     other terms as covariates (no moderation): ordinary least squares."""
@@ -284,7 +316,7 @@ def permanova_of(name: str, group: str, metric: str) -> dict[str, Any]:
     return {
         "F": f,
         "R2": r2,
-        "disp_F": mv.permdisp(D, labels, 99, rng)["F"],
+        "disp_F": mv.permdisp(D, labels, 99, rng)["f"],
         "disp_distances": mv.centroid_distances(D, labels),
     }
 
@@ -469,6 +501,24 @@ for _name, _what in (
     )(_dyestuff)
 
 
+@check(
+    "dyestuff_shifted",
+    "Repeated measurements",
+    "Mixed model, values far from zero",
+    "stats.mixed.fit_mixed, t_test",
+    "lme4 Dyestuff plus 100000 (standard error, variances and df do not change)",
+    "computed",
+    LMER,
+    ITERATIVE,
+    package("Dyestuff"),
+)
+def _dyestuff_shifted() -> dict[str, Any]:
+    d = table("Dyestuff")
+    y = d["Yield"].to_numpy(float) + 1e5
+    got = mixed_effect(y, np.ones((len(d), 1)), d["Batch"].to_numpy(), 0)
+    return {k: got[k] for k in ("se", "df", "var_person", "var_residual")}
+
+
 def orthodont(drop: bool) -> dict[str, Any]:
     from breathlab.stats.mixed import time_course
 
@@ -577,6 +627,26 @@ def _permeability() -> dict[str, Any]:
     from breathlab.stats import tests as st
 
     shift, low, high = st.hodges_lehmann(*PERMEABILITY)
+    return {"shift": shift, "conf": [low, high]}
+
+
+@check(
+    "plant_growth",
+    "Group differences",
+    "Hodges-Lehmann shift with its interval",
+    "stats.tests.hodges_lehmann",
+    "PlantGrowth, control and treatment 2 (10 and 10 plants)",
+    "computed",
+    "R wilcox.test (exact interval)",
+    CLOSED,
+    package("PlantGrowth"),
+)
+def _plant_growth() -> dict[str, Any]:
+    from breathlab.stats import tests as st
+
+    d = table("PlantGrowth")
+    a, b = (d.loc[d["group"] == g, "weight"].to_numpy(float) for g in ("ctrl", "trt2"))
+    shift, low, high = st.hodges_lehmann(a, b)
     return {"shift": shift, "conf": [low, high]}
 
 
@@ -957,7 +1027,7 @@ def sacurine() -> tuple[pd.DataFrame, pd.DataFrame]:
 )
 def _sacurine_adjusted() -> dict[str, Any]:
     X, info = sacurine()
-    return adjusted_against_limma(np.log10(X), info["male"], info[["age", "bmi"]], 9)
+    return adjusted_against_limma(X, info["male"], info[["age", "bmi"]], 9)
 
 
 @check(
@@ -1129,8 +1199,8 @@ def mtbls79() -> tuple[pd.DataFrame, np.ndarray]:
     "qc.samples.qc_metrics",
     "MTBLS79 (172 runs, 38 QC, 2488 features)",
     "computed",
-    "R pmp filter_peaks_by_rsd",
-    CLOSED,
+    "R pmp filter_peaks_by_rsd (gives two decimals)",
+    printed(2),
     package("mtbls79"),
 )
 def _mtbls79_rsd() -> dict[str, Any]:

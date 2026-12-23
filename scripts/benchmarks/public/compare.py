@@ -74,6 +74,7 @@ def from_r(ref: dict[str, Any]) -> dict[str, dict[str, Any]]:
     out["depression_shift"] = _pick(ref["depression"], "shift", "conf")
     out["depression_p"] = _pick(ref["depression"], "p")
     out["permeability"] = _pick(ref["permeability"], "shift", "conf")
+    out["plant_growth"] = ref["plant_growth"]
     out["ozone_two"] = ref["ozone_two"]
     out["ozone_kruskal"] = ref["ozone_kruskal"]
     dunn = ref["ozone_dunn"]
@@ -91,6 +92,7 @@ def from_r(ref: dict[str, Any]) -> dict[str, dict[str, Any]]:
     out["hair_sex"] = ref["hair_sex"]
     out["convictions"] = ref["convictions"]
     out["shrout_fleiss"] = ref["shrout_fleiss"]
+    out["dyestuff_shifted"] = _pick(ref["dyestuff"], "se", "df", "var_person", "var_residual")
     limma = ("prior_df", "prior_var", "df_total", "effect", "se", "t", "p", "significant",
              "p_ordinary")  # fmt: skip
     out["golub"] = _pick(ref["golub"], *limma)
@@ -131,6 +133,8 @@ def _number(value: Any) -> Any:
 def collect() -> None:
     ref = json.loads((checks.DATA / "r-packages" / "reference.json").read_text(encoding="utf-8"))
     targets = {**PRINTED, **_number(from_r(ref))}
+    for name in ("SmLs07", "SmLs08"):
+        targets[f"nist_{name}_stored"] = checks.exact_f(f"nist-anova/{name}.dat")
     missing = {c.id for c in checks.CHECKS} - set(targets)
     if missing:
         raise SystemExit(f"no target for {sorted(missing)}")

@@ -98,6 +98,10 @@ yt <- c(1.15, 0.88, 0.90, 0.74, 1.21)
 w <- wilcox.test(xt, yt, conf.int = TRUE); a <- wilcox.test(xt, yt, exact = FALSE)
 ref$permeability <- list(U = num(w$statistic), p_exact = w$p.value, p_normal = a$p.value,
                          shift = num(w$estimate), conf = num(w$conf.int))
+save(PlantGrowth, "PlantGrowth")  # 10 and 10 values without ties
+w <- with(PlantGrowth, wilcox.test(weight[group == "ctrl"], weight[group == "trt2"],
+                                   conf.int = TRUE))
+ref$plant_growth <- list(shift = num(w$estimate), conf = num(w$conf.int))
 oz <- na.omit(airquality[, c("Ozone", "Solar.R", "Wind", "Temp", "Month")])
 save(airquality, "airquality")
 two <- subset(airquality, Month %in% c(5, 8) & !is.na(Ozone))
@@ -182,8 +186,8 @@ stopifnot(identical(colnames(S), rownames(info)))
 male <- as.integer(info$gender == "M")
 save(data.frame(male = male, age = info$age, bmi = info$bmi, t(S), check.names = FALSE),
      "sacurine")
-E <- log10(S)
-m <- moderated(E, cbind(1, male, info$age, info$bmi), 2, seq(1, nrow(E), by = 9))
+m <- moderated(S,  # the file holds log10 intensities
+                cbind(1, male, info$age, info$bmi), 2, seq(1, nrow(S), by = 9))
 ref$sacurine_adjusted <- m$summary; save(m$all, "sacurine_limma")
 sp <- apply(S, 1, function(v) suppressWarnings(
   cor.test(v, info$age, method = "spearman", exact = FALSE))[c("estimate", "p.value")])
