@@ -928,7 +928,8 @@ contamination sources, primary citations for PQN and QC-RLSC.
 - Statistical steps: each tested against reference values (scipy / statsmodels or a
   textbook example) and against its preconditions.
 - No real study data: neither files, nor names, nor results of a study are part of this
-  repository. Checks on public data sets are in `docs/VALIDATION.md`.
+  repository. Checks on public data sets are in `docs/VALIDATION.md` and
+  `docs/VALIDATION_PUBLIC_DATA.md`.
 
 ## 9. Current state
 

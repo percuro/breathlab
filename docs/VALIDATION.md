@@ -3,6 +3,9 @@
 What was checked in breathlab, against what, with which result and which tolerance -
 and what was not checked, and why. State of 2026-11-27 (branch `m24-validation-dossier`).
 Every check is repeatable with the command given; none uses unpublished study data.
+Added on 2026-12-23: the results of breathlab on public data sets with certified, published
+or independently computed solutions, with the limitations found, in
+`docs/VALIDATION_PUBLIC_DATA.md`.
 
 ## 1. Sources (citation audit)
 
@@ -113,8 +116,8 @@ Repeat: download the record to `~/data/breathlab/benchmarks/zenodo-7941230/`, th
 ### 4.2 Not used
 
 MetaboLights MTBLS497 (TD-GC-MS of bacterial headspace, ANDI files): its licence is the
-EMBL-EBI Terms of Use, not an open licence. GC-MS
-(ANDI / mzML) readers therefore stay checked on synthetic files only.
+EMBL-EBI Terms of Use, not an open licence. Since 2026-12-23 the ANDI and mzML readers are
+checked on other public files (`docs/VALIDATION_PUBLIC_DATA.md`, section 3.7).
 
 ## 5. Not checked, and why
 

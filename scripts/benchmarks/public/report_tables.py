@@ -3,8 +3,8 @@
     uv run python scripts/benchmarks/public/report_tables.py          # write
     uv run python scripts/benchmarks/public/report_tables.py --check  # compare only
 
-Reads ``results.csv`` (compare.py), ``results_runs.csv`` (runs.py) and
-``simulations.csv`` (simulate.py) in the folder ``results`` of the benchmarks. A
+Reads ``results.csv`` (compare.py), ``results_runs.csv`` (runs.py), ``simulations.csv``
+(simulate.py) and ``auc_interval.csv`` in the folder ``results`` of the benchmarks. A
 deviation without an explanation in ``NOTES``, or an explanation without a deviation,
 stops the script.
 """
@@ -301,9 +301,9 @@ def not_covered(steps: dict[str, dict[str, object]]) -> str:
     none = {s: e for s, e in steps.items() if not (e["whole"] or e["single"] or e["chance"])}
     ran = [s for s, e in none.items() if e["ran"]]
     rest = [s for s, e in none.items() if not e["ran"]]
-    text = [f"**Ran in a whole run, numbers not compared ({len(ran)}):** "]
+    text = [f"**Ran in a whole run, numbers not compared ({len(ran)}):**"]
     text += [", ".join(f"`{s}`" + (f" ({PART[s]})" if s in PART else "") for s in ran) + "."]
-    text += ["", f"**Not covered by public data ({len(rest)}):** "]
+    text += ["", f"**Not covered by public data ({len(rest)}):**"]
     text += [", ".join(f"`{s}`" for s in rest) + "."]
     return "\n".join(text)
 
@@ -341,6 +341,15 @@ def data_table() -> str:
     return markdown(["Data", "Licence", "Source"], rows)
 
 
+def auc_interval_table(rates: pd.DataFrame) -> str:
+    lines = ["| Cases and controls | True AUC | DeLong misses | on the logit scale |",
+             "|---|---|---|---|"]  # fmt: skip
+    for row in rates.itertuples():
+        lines.append(f"| {row.persons} and {row.persons} | {row.auc:.1f} | "
+                     f"{100 * row.delong:.1f} % | {100 * row.logit:.1f} % |")  # fmt: skip
+    return "\n".join(lines)
+
+
 def blocks() -> dict[str, str]:
     single = grouped(pd.read_csv(RESULTS / "results.csv"))
     whole = grouped(pd.read_csv(RESULTS / "results_runs.csv"))
@@ -357,6 +366,7 @@ def blocks() -> dict[str, str]:
         **{f"functions: {a}": functions_table(single, a) for a in single["area"].unique()},
         "runs": runs_table(whole),
         "simulations": simulations_table(simulated),
+        "auc interval": auc_interval_table(pd.read_csv(RESULTS / "auc_interval.csv")),
         "steps": steps_table(steps),
         "not covered": not_covered(steps),
         "data": data_table(),

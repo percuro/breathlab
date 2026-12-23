@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow semantic versioning from 1.
 before that every 0.x release may change the config format (configs carry a
 `schema_version` and are migrated when they are read).
 
+## Unreleased
+
+- Validation on public data: results of breathlab on data sets with certified, published or
+  independently computed solutions (NIST, R packages, UCI), whole runs, simulations and the
+  limitations found (`docs/VALIDATION_PUBLIC_DATA.md`). The comparisons are repeatable
+  (`scripts/benchmarks/public/`) and part of the tests when the data are on the computer.
+  The analysis code is unchanged.
+
 ## 0.2.0
 
 - Version check: at every start breathlab asks GitHub for the latest version and shows a

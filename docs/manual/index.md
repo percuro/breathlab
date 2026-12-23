@@ -50,5 +50,6 @@ generated/plugin-api
 reference/versions
 reference/security
 reference/validation
+reference/validation-public-data
 reference/intended-use
 ```
