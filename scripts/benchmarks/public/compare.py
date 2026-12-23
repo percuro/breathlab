@@ -2,7 +2,6 @@
 
     uv run python scripts/benchmarks/public/compare.py collect    # targets -> expected.json
     uv run python scripts/benchmarks/public/compare.py run        # the table of results
-    uv run python scripts/benchmarks/public/compare.py falsify    # counter-check
 
 ``collect`` writes the certified and printed numbers below and the values of
 ``reference.R`` and ``reference_readers.py`` to
@@ -218,6 +217,10 @@ def report(rows: list[dict[str, Any]], path: Path) -> int:
     return 0
 
 
+def _first(got: dict[str, Any]) -> np.ndarray:
+    return np.atleast_1d(np.asarray(next(iter(got.values())), float))
+
+
 def unnoticed(item: checks.Check, got: dict[str, Any]) -> list[str]:
     """Moves one value of every quantity by twice the tolerance (plus rounding) and
     returns the quantities where the comparison does not report it."""
@@ -238,7 +241,8 @@ def unnoticed(item: checks.Check, got: dict[str, Any]) -> list[str]:
 
 
 def falsify(pairs: list[tuple[checks.Check, dict[str, Any]]]) -> int:
-    """Every falsified target must be reported."""
+    """Every falsified target must be reported (a refused file has no values to move)."""
+    pairs = [(item, got) for item, got in pairs if np.isfinite(_first(got)).any()]
     missed = [name for item, got in pairs for name in unnoticed(item, got)]
     tested = sum(len(got) for _item, got in pairs)
     print(f"{tested} falsified targets, {tested - len(missed)} noticed")
