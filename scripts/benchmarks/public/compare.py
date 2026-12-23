@@ -91,7 +91,9 @@ def from_r(ref: dict[str, Any]) -> dict[str, dict[str, Any]]:
         out[name] = _pick(ref[name], "F", "R2", "disp_F", "disp_distances")
     out["dune_permutation_p"] = {"p": ref["dune_bray"]["p"]}
     for marker in ("s100b", "ndka", "wfns"):
-        out[f"asah_{marker}"] = _pick(ref[f"asah_{marker}"], "auc", "var", "low", "high")
+        block = ref[f"asah_{marker}"]
+        out[f"asah_{marker}"] = _pick(block, "auc", "var", "low", "high")
+        out[f"asah_{marker}_logit"] = {"low": block["logit_low"], "high": block["logit_high"]}
     out["asah_paired"] = _pick(ref["asah_paired"], "p", "conf")
     out["iris_hand_till"] = ref["iris_hand_till"]
     for name in ("sleepstudy", "sleepstudy_holes", "dyestuff", "dyestuff2"):

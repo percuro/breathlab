@@ -39,7 +39,8 @@ their results are computed again at the next run.
   each scan ends where the next one starts, with a warning. Points used to be counted twice.
   Cached ANDI-MS signals are read once more after the update.
 - `eval.permutation`: a permutation that equals the observed value except for rounding counts
-  as a tie, as in `describe.multivariate`. p rises by about 1 % of its value at most.
+  as a tie, as in `describe.permanova`. In the examples checked p rose by about 1 % of its
+  value.
 - `gcms.align` and `ims.align`: the warp is fitted degree by degree. Fitted at once, the
   quadratic warp could end worse than the linear one. The log gives the correlation with the
   reference before and after.

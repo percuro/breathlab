@@ -44,8 +44,12 @@ y <- as.integer(aSAH$outcome == "Poor")
 roc1 <- function(x) roc(y, num(x), levels = c(0, 1), direction = "<", quiet = TRUE)
 for (v in c("s100b", "ndka", "wfns")) {
   r <- roc1(aSAH[[v]]); ci <- ci.auc(r, method = "delong")
-  ref[[paste0("asah_", v)]] <- list(auc = num(auc(r)), var = var(r, method = "delong"),
-                                    low = ci[1], high = ci[3])
+  a <- num(auc(r)); s <- sqrt(var(r, method = "delong"))
+  # pROC's variance on the logit scale (pROC itself gives the plain interval only)
+  logit <- plogis(qlogis(a) + c(-1, 1) * qnorm(0.975) * s / (a * (1 - a)))
+  ref[[paste0("asah_", v)]] <- list(auc = a, var = var(r, method = "delong"),
+                                    low = ci[1], high = ci[3],
+                                    logit_low = logit[1], logit_high = logit[2])
 }
 t <- roc.test(roc1(aSAH$s100b), roc1(aSAH$wfns), method = "delong", paired = TRUE)
 ref$asah_paired <- list(z = num(t$statistic), p = t$p.value, conf = num(t$conf.int))

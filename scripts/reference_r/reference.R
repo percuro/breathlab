@@ -11,13 +11,18 @@ out <- list()
 
 # --- AUC: DeLong variance and interval, paired DeLong test (pROC) ---------------------
 d <- read("roc")
+# pROC's variance on the logit scale (pROC itself gives the plain interval only)
+logit_ci <- function(r) {
+  a <- as.numeric(auc(r))
+  plogis(qlogis(a) + c(-1, 1) * qnorm(0.975) * sqrt(var(r, method = "delong")) / (a * (1 - a)))
+}
 ra <- roc(d$y, d$score_a, levels = c(0, 1), direction = "<", quiet = TRUE)
 rb <- roc(d$y, d$score_b, levels = c(0, 1), direction = "<", quiet = TRUE)
 cia <- ci.auc(ra, method = "delong")
 test <- roc.test(ra, rb, method = "delong", paired = TRUE)
 out$roc <- list(
   auc_a = as.numeric(auc(ra)), var_a = var(ra, method = "delong"),
-  ci_a = c(cia[1], cia[3]),
+  ci_a = c(cia[1], cia[3]), ci_a_logit = logit_ci(ra), ci_b_logit = logit_ci(rb),
   auc_b = as.numeric(auc(rb)), var_b = var(rb, method = "delong"),
   paired_z = unname(test$statistic), paired_p = test$p.value,
   paired_ci = if (!is.null(test$conf.int)) as.numeric(test$conf.int) else NULL
