@@ -22,8 +22,9 @@ proposal of the analysis and the four screens are built; see
 - Study data and run outputs live **outside synced folders**, by default under
   `~/data/breathlab/` (`studies/`, `runs/`); `.data` in the project folder is a
   git-ignored symlink to it.
-- v1 runs locally only (bound to `127.0.0.1`, no telemetry, no network calls at
-  runtime). Outputs that name individual samples go to `private/` only.
+- v1 runs locally only (bound to `127.0.0.1`, no telemetry). Its only network
+  request asks GitHub for the latest version at the start; it sends nothing about you
+  or your data and can be switched off (`breathlab version-check --off`). Outputs that name individual samples go to `private/` only.
 
 ## Install on Linux (use)
 

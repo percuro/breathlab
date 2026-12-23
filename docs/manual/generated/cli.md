@@ -277,6 +277,12 @@ Check a run config and its pipeline without running anything.
 
 - argument **`CONFIG`**: Run config (YAML)
 
+## `breathlab version-check`
+
+Ask GitHub whether a newer breathlab exists. Nothing about you, your projects or your data is sent, and nothing is installed. With --on or --off: only set whether the app does this at every start.
+
+- `--on`: Look for a new version at every start of the app
+
 ## `breathlab worker`
 
 Run queued jobs, each in its own process. The core budget is shared by the jobs running at the same time. Stopping the worker (Ctrl+C) stops its jobs, except the ones set to keep running (`breathlab jobs detach`).

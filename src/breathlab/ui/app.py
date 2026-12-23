@@ -507,11 +507,13 @@ def run_ui(
     """Run the local UI. Its worker owns the jobs it runs: when the UI ends, they stop
     unless they were set to keep running (dev log M12). In the browser, the UI ends
     itself after ``stop_after_close`` seconds without a connected tab (0: never)."""
+    from breathlab import updates
     from breathlab.jobs import JobQueue, Worker
 
     ctx = Ctx(ProjectState(config))
     register_routes(ctx)
     guard_hosts(app)
+    app.on_startup(updates.start)  # in the background; can be switched off
     stop = threading.Event()
     if worker:
         # jobs at the same time and their cores: the settings, read every round (R8)

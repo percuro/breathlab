@@ -93,8 +93,10 @@ Principles:
   joblib workers inside the UI process; force `MPLBACKEND=Agg` in jobs.
 - **Privacy split**: console/shareable outputs never name a
   sample; per-sample outputs go to `private/`. The app binds to `127.0.0.1` only
-  (local mode directly, server mode behind a reverse proxy, §2.1); no telemetry, no
-  network calls at runtime. Watch for IDs leaking via tracebacks and error pages.
+  (local mode directly, server mode behind a reverse proxy, §2.1); no telemetry.
+  The only network request is the version check (`updates.py`, decided December 2026): at
+  every start the latest GitHub release is asked for in the background, without any data,
+  silent when offline, no installation; on by default, can be switched off. Watch for IDs leaking via tracebacks and error pages.
 - Data root configurable; nothing derived from `Path(__file__).parents[n]`.
 - **No sensitive data leaves the machine.** Data roots and run outputs default to
   a location outside the repo **and outside synced folders** (a repository may

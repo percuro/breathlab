@@ -90,7 +90,7 @@
  "YAML": "YAML",
  "Your value": "Ihr Wert",
  "a feature table": "eine Merkmalstabelle",
- "breathlab keeps your projects, runs and learned formats in {home}. Your measurement files stay where they are; nothing leaves this computer.": "breathlab legt Ihre Projekte, Läufe und gelernten Formate in {home} ab. Ihre Messdateien bleiben, wo sie sind; nichts verlässt diesen Rechner.",
+ "breathlab keeps your projects, runs and learned formats in {home}. Your measurement files stay where they are; your data never leave this computer.": "breathlab legt Ihre Projekte, Läufe und gelernten Formate in {home} ab. Ihre Messdateien bleiben, wo sie sind; Ihre Daten verlassen diesen Rechner nie.",
  "device": "Das Gerät",
  "its own tuning grid": "sein eigenes Suchraster",
  "mass spectra": "Massenspektren",

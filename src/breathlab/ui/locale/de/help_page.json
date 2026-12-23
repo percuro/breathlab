@@ -11,7 +11,7 @@
  "What is kept private and what can be shared": "Was privat bleibt und was weitergegeben werden kann",
  "Where your data stay": "Wo Ihre Daten bleiben",
  "Your measurement files are only read, never changed.": "Ihre Messdateien werden nur gelesen, nie verändert.",
- "Nothing leaves your computer: breathlab makes no network calls.": "Nichts verlässt Ihren Computer: breathlab baut keine Netzwerkverbindungen auf.",
+ "Your data stay on your computer: breathlab sends nothing about you, your projects or your measurements. Its only network request asks GitHub for the latest version (section Version below).": "Ihre Daten bleiben auf Ihrem Computer: breathlab sendet nichts über Sie, Ihre Projekte oder Ihre Messungen. Die einzige Netzwerkanfrage fragt GitHub nach der neuesten Version (Abschnitt Version weiter unten).",
  "A run folder has two parts: 'shareable' holds aggregates only (report, tables, figures); 'private' holds everything that names a sample or a person (per-sample tables, logs with IDs). Share only 'shareable'.": "Ein Lauf-Ordner hat zwei Teile: 'shareable' enthält nur zusammengefasste Werte (Bericht, Tabellen, Abbildungen); 'private' enthält alles, was eine Probe oder Person benennt (Tabellen pro Probe, Protokolle mit IDs). Geben Sie nur 'shareable' weiter.",
  "Files: breathlab reads the measurement files and what their names say (person, replicate, date, device).": "Dateien: breathlab liest die Messdateien und was ihre Namen sagen (Person, Wiederholung, Datum, Gerät).",
  "Comparison: which groups are compared - from folders or from a label table.": "Vergleich: welche Gruppen verglichen werden - aus Ordnern oder aus einer Label-Tabelle.",

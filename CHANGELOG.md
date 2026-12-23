@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow semantic versioning from 1.
 before that every 0.x release may change the config format (configs carry a
 `schema_version` and are migrated when they are read).
 
+## 0.2.0
+
+- Version check: at every start breathlab asks GitHub for the latest version and shows a
+  notice on the start page when there is a newer one, with links to the changes and to
+  the update instructions. Nothing about you or your data is sent and nothing is
+  installed. Switch it off on the help page or with `breathlab version-check --off`;
+  `breathlab version-check` looks by hand.
+
 ## 0.1.0 (first public version)
 
 - Job life cycle: closing breathlab stops its jobs; "Keep running after closing";

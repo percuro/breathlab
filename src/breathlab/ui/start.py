@@ -469,7 +469,7 @@ def welcome() -> None:
         ui.label(
             tr(
                 "breathlab keeps your projects, runs and learned formats in {home}. Your "
-                "measurement files stay where they are; nothing leaves this computer.",
+                "measurement files stay where they are; your data never leave this computer.",
                 home=str(paths.data_home()),
             )
         )
@@ -488,12 +488,14 @@ def welcome() -> None:
 
 def new_analysis(ctx: Ctx) -> None:
     from breathlab.planning.projects import TEMPLATES, create_project
+    from breathlab.ui import updates_view
     from breathlab.ui.widgets import path_input
 
     state = ctx.state
     work: dict[str, Any] = {"counts": None, "scanning": False, "teach": None}
     if i18n.first_start():
         welcome()
+    updates_view.notice()
 
     if state.path is not None:
         with ui.row().classes("w-full items-center justify-between no-wrap gap-3"):

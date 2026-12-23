@@ -677,6 +677,35 @@ def resources_command(
     typer.echo(f"cores per analysis:        {resources.share(total, together)}")
 
 
+@app.command("version-check")
+def version_check_command(
+    at_start: Annotated[
+        bool | None,
+        typer.Option("--on/--off", help="Look for a new version at every start of the app"),
+    ] = None,
+) -> None:
+    """Ask GitHub whether a newer breathlab exists. Nothing about you, your projects or
+    your data is sent, and nothing is installed. With --on or --off: only set whether the
+    app does this at every start."""
+    from breathlab import updates
+
+    if at_start is not None:
+        if not updates.set_enabled(at_start):
+            typer.echo("the setting could not be saved", err=True)
+            raise typer.Exit(1)
+        typer.echo(f"check at every start: {'on' if at_start else 'off'}")
+        if at_start and updates.disabled_by_environment():
+            typer.echo(f"{updates.ENV} still switches it off in this shell")
+        return
+    found = updates.check()
+    typer.echo(f"installed: {__version__}")
+    typer.echo(f"latest:    {found.latest or 'not found out (no connection or no release)'}")
+    if found.state == "newer":
+        typer.echo(f"changes:   {found.url}")
+        typer.echo(f"update:    {updates.INSTALL_URL}")
+    typer.echo(f"check at every start: {'on' if updates.enabled() else 'off'}")
+
+
 @jobs_app.command("list")
 def jobs_list(
     limit: Annotated[int, typer.Option(min=1)] = 20,

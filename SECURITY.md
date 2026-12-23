@@ -1,7 +1,10 @@
 # Security
 
-breathlab runs locally: it binds to 127.0.0.1, makes no network calls and sends no
-telemetry. Please report security problems privately through GitHub's "Report a
+breathlab runs locally: it binds to 127.0.0.1 and sends no telemetry. Its only network
+request is the version check: at the start of the app it asks the GitHub API for the
+latest release. The request carries nothing about the user, the project or the data (as
+with every request, GitHub sees the IP address), nothing is downloaded or installed, and
+`breathlab version-check --off` switches it off. Please report security problems privately through GitHub's "Report a
 vulnerability" (Security tab) instead of a public issue.
 
 Things to know (review of the local mode: `docs/SECURITY_REVIEW.md`):

@@ -1,0 +1,14 @@
+{
+ "Version": "Version",
+ "What is new": "Was ist neu",
+ "How to update": "So aktualisieren Sie",
+ "Version {latest} of breathlab is available (installed: {installed}).": "Version {latest} von breathlab ist verfügbar (installiert: {installed}).",
+ "Version {latest} is available.": "Version {latest} ist verfügbar.",
+ "breathlab is up to date.": "breathlab ist aktuell.",
+ "The latest version could not be found out.": "Die neueste Version konnte nicht ermittelt werden.",
+ "Installed: {version}": "Installiert: {version}",
+ "Look for a new version at every start": "Bei jedem Start nach einer neuen Version suchen",
+ "{var} switches the check off for this breathlab.": "{var} schaltet die Prüfung für dieses breathlab aus.",
+ "breathlab asks GitHub for the number of the latest version. Nothing about you, your projects or your data is sent, and nothing is installed.": "breathlab fragt GitHub nach der Nummer der neuesten Version. Es wird nichts über Sie, Ihre Projekte oder Ihre Daten gesendet und nichts installiert.",
+ "Check now": "Jetzt prüfen"
+}

@@ -10,8 +10,8 @@ not built and needs its own review (authentication, roles, per-user folders).
   collaborator or a public repository, project files (YAML), format descriptions,
   spectral libraries (MSP), frozen model packages, plugins.
 - **The local web UI** against other web pages open in the same browser.
-- **Study data** against leaving the computer (DESIGN §2): no network calls,
-  no telemetry, sample IDs only in `private/`.
+- **Study data** against leaving the computer (DESIGN §2): no network calls
+  except the version check (finding 16), no telemetry, sample IDs only in `private/`.
 
 Not in scope: someone who can already write to the person's files or run programs as
 that person (they need no breathlab weakness), and other people with an account on the
@@ -36,6 +36,7 @@ same computer (see "Known limits").
 | 13 | Plugins | A plugin is code; installing one means trusting it | Documented (`docs/PLUGINS.md`); a failing plugin is skipped (M23 B); a frozen model names its plugin steps |
 | 14 | Privacy | Errors with their messages go to `private/errors/`, the console and shareable logs get the error id only | Nothing to do |
 | 15 | Spectral libraries | MSP files are read as text; nothing is executed | Nothing to do |
+| 16 | Version check (added in 0.2.0) | At the start the app asks `api.github.com` for the latest release (HTTPS, certificate checked, 5 s, at most 1 MB) | The request has a generic `User-Agent` and no data; from the answer only a version number of the form `x.y.z` is used, and the links shown are built in the program; nothing is downloaded or installed; can be switched off |
 
 Checks run: `ruff check --select S` once over `src/` (35 hits: 18 `assert`, 7
 `Markup`, 7 `subprocess`, 1 XML, 1 YAML, 1 `try`-`except`-`continue`; each looked at,

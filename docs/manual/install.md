@@ -20,13 +20,27 @@ terminal. The program has its own environment with exactly the package versions 
 records the commit it was built from (`git` in `manifest.json`, with `installed: true`;
 `dirty` when the folder had uncommitted changes).
 
-- **Update**: `git pull`, then the script again.
+- **Update**: see below.
 - **Remove**: `scripts/install_linux.sh --uninstall` (program, menu entry and icon; your
   data home stays).
 - `~/.local/bin` must be on the `PATH`; if it is not, `uv tool update-shell` and a new
   terminal.
 - PDF reports need the Pango library of the system (on Arch Linux: `pango`, usually
   present).
+
+## Update
+
+breathlab looks for a new version at every start and shows a notice on the start page.
+It installs nothing by itself. To update, in the folder `breathlab` you cloned:
+
+```bash
+git pull
+scripts/install_linux.sh       # with --deep if you installed it that way
+```
+
+Then quit breathlab and start it again. Your projects and runs stay. `breathlab
+version-check` looks by hand; `breathlab version-check --off` (or the switch on the help
+page) turns the check at the start off, `--on` turns it on again.
 
 ## From the source folder (development)
 

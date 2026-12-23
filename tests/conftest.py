@@ -84,8 +84,14 @@ def breathlab_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # the same for the folds and permutations: one core per test (dev log R8); the tests
     # of the parallel paths set their own budget
     monkeypatch.setenv("BREATHLAB_CPUS", "1")
-    from breathlab import i18n
+    # no test talks to GitHub (tests/test_updates.py replaces the request)
+    from breathlab import i18n, updates
 
+    def no_network() -> bytes:
+        raise OSError("no network in tests")
+
+    monkeypatch.setattr(updates, "_fetch", no_network)
+    updates.remember(None)
     i18n.reset()  # UI language: back to the stored default (English in a fresh home)
     return home
 

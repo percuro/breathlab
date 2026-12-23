@@ -9,7 +9,7 @@ from nicegui import ui
 
 from breathlab.i18n import tr
 from breathlab.report import glossary
-from breathlab.ui import theme
+from breathlab.ui import theme, updates_view
 
 HOW = (
     "Files: breathlab reads the measurement files and what their names say (person, "
@@ -22,7 +22,9 @@ HOW = (
     'every table and figure. Every number has its "?".',
 )
 DATA = (
-    "Nothing leaves your computer: breathlab makes no network calls.",
+    "Your data stay on your computer: breathlab sends nothing about you, your projects or "
+    "your measurements. Its only network request asks GitHub for the latest version "
+    "(section Version below).",
     "A run folder has two parts: 'shareable' holds aggregates only (report, tables, "
     "figures); 'private' holds everything that names a sample or a person (per-sample "
     "tables, logs with IDs). Share only 'shareable'.",
@@ -43,6 +45,8 @@ def help_page(ctx: Any) -> None:
     ):
         for line in DATA:
             ui.label(tr(line))
+
+    updates_view.section()
 
     with theme.section(tr("Glossary"), tr("The words of breathlab in plain language")):
         theme.text_field(
