@@ -1385,6 +1385,86 @@ def _andi_documented() -> dict[str, Any]:
     }
 
 
+# --- features of raw files ------------------------------------------------------------
+@cache
+def gcms_run() -> pd.DataFrame:
+    """Nominal mass traces of 600 to 1800 s and m/z 50 to 200."""
+    from breathlab.io.readers.base import get_reader
+    from breathlab.preprocess import gcms
+
+    cls = get_reader("andi_ms")
+    assert cls is not None
+    signal = cls().read(DATA / RAW["andi_gcms"]).signal
+    return gcms.bin_mz(gcms.crop(signal, 600, 1800, 50, 200), "nominal", None)
+
+
+@check(
+    "gcms_grid",
+    "Preprocessing",
+    "GC-MS areas per time cell and nominal mass",
+    "preprocess.gcms.crop, bin_mz, grid_areas",
+    "PyMassSpec gc01_0812_066.cdf",
+    "computed",
+    "own computation from the definition (reference_readers.py)",
+    CLOSED,
+    RAW["andi_gcms"],
+)
+def _gcms_grid() -> dict[str, Any]:
+    from breathlab.preprocess import gcms
+
+    edges = 600 + 60.0 * np.arange(21)
+    cells = gcms.grid_areas(gcms_run(), "rt_s", edges, np.array([73.0, 91.0, 105.0, 147.0]))
+    return {"cells": cells.ravel(), "whole_trace": cells.sum(axis=0)}
+
+
+@check(
+    "gcms_targeted",
+    "Preprocessing",
+    "GC-MS areas of target windows",
+    "preprocess.gcms.crop, bin_mz, target_areas",
+    "PyMassSpec gc01_0812_066.cdf",
+    "computed",
+    "own computation from the definition (reference_readers.py)",
+    CLOSED,
+    RAW["andi_gcms"],
+)
+def _gcms_targeted() -> dict[str, Any]:
+    from breathlab.preprocess import gcms
+
+    ion, centre, half = np.array([[73, 900, 15], [91, 1200, 10], [147, 1500, 30]], float).T
+    return {"windows": gcms.target_areas(gcms_run(), "rt_s", ion, centre, half)}
+
+
+@check(
+    "ms_profile",
+    "Preprocessing",
+    "MS bins: scan normalisation, mean of the window minus background",
+    "preprocess.ms.features (scan_normalise, bin_peaks, region_means, subtract_background)",
+    "msdata MM14.mzML",
+    "computed",
+    "own computation from the definition (reference_readers.py)",
+    CLOSED,
+    RAW["mzml_tof"],
+)
+def _ms_profile() -> dict[str, Any]:
+    from breathlab.io.readers.base import get_reader
+    from breathlab.preprocess.ms import features as ms
+
+    cls = get_reader("mzml")
+    assert cls is not None
+    peaks = cls(tic_cutoff=0.0).read(DATA / RAW["mzml_tof"]).signal
+    peaks = peaks.drop(columns="intensity_norm")
+    window = {"start_scan": 40, "end_scan": 99, "background_start": 0, "background_end": 30}
+    values = ms.run_features(peaks, window, ms.FeatureParams(bin_width=0.1)).sort_index()
+    return {
+        "bins": len(values),
+        "above_background": (values > 0).sum(),
+        "sum": values.sum(),
+        "bin": values.index.to_numpy(float)[::100],
+        "value": values.to_numpy(float)[::100],
+    }
+
+
 # --- stability of a selection ---------------------------------------------------------
 @check(
     "stability",

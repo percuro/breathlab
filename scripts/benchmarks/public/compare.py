@@ -156,6 +156,7 @@ def collect() -> None:
             targets[f"{name}_spectra"] = _pick(
                 block, "points", "intensity", "weighted_mz", "base_peak_mz"
             )
+    targets |= json.loads((folder / "signals.json").read_text(encoding="utf-8"))
     for name in ("SmLs07", "SmLs08"):
         targets[f"nist_{name}_stored"] = checks.exact_f(f"nist-anova/{name}.dat")
     missing = {c.id for c in checks.CHECKS} - set(targets)

@@ -10,16 +10,24 @@ classic format is parsed here. Writes ``readers.json`` next to the values of
 The two LC-MS files of faahKO are cut-down copies of the originals: ``scan_index`` fits
 the points that are left, ``point_count`` and ``total_intensity`` still describe the
 originals. The scans are therefore cut at ``scan_index``.
+
+``signals.json`` holds features of two of the files, computed point by point from their
+definition: areas of a GC-MS run (time cells and windows) and mean normalised spectra
+minus the background of an MS run. The windows are arbitrary, not a sensible analysis.
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import math
 import struct
 import sys
 import xml.etree.ElementTree as ET
 import zlib
+from collections import defaultdict
+from fractions import Fraction
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -128,8 +136,68 @@ def summary(scans: list[tuple[float, np.ndarray, np.ndarray]]) -> dict[str, Any]
     }
 
 
+def gcms_areas(scans: list[tuple[float, np.ndarray, np.ndarray]]) -> dict[str, dict[str, Any]]:
+    """Nominal mass traces of 600 to 1800 s and m/z 50 to 200, areas in intensity x s."""
+    scans = [s for s in scans if 600 <= s[0] <= 1800]
+    times = [t for t, _m, _i in scans]
+    ions = (73, 91, 105, 147)
+    trace = {ion: [0.0] * len(scans) for ion in ions}
+    for k, (_t, mz, intensity) in enumerate(scans):
+        for m, i in zip(mz.tolist(), intensity.tolist(), strict=True):
+            nominal = math.floor(Fraction(m) + Fraction(1, 2))
+            if 50 <= m <= 200 and nominal in trace:
+                trace[nominal][k] += i
+    # a scan stands for the time half way to its neighbours
+    border = [times[0], *((a + b) / 2 for a, b in pairwise(times)), times[-1]]
+    width = [b - a for a, b in pairwise(border)]
+
+    def area(ion: int, inside: list[bool]) -> float:
+        parts = zip(trace[ion], width, inside, strict=True)
+        return math.fsum(i * w for i, w, yes in parts if yes)
+
+    cells = [
+        area(ion, [lo <= t < lo + 60 for t in times]) for lo in range(600, 1800, 60) for ion in ions
+    ]
+    windows = [(73, 900, 15), (91, 1200, 10), (147, 1500, 30)]
+    return {
+        "gcms_grid": {
+            "cells": cells,
+            "whole_trace": [float(np.trapezoid(trace[ion], times)) for ion in ions],
+        },
+        "gcms_targeted": {
+            "windows": [area(ion, [c - h <= t <= c + h for t in times]) for ion, c, h in windows]
+        },
+    }
+
+
+def ms_profile(scans: list[tuple[float, np.ndarray, np.ndarray]]) -> dict[str, Any]:
+    """Every scan divided by its total, summed in m/z bins of 0.1 (exact fractions), mean
+    of the scans 40 to 99 minus mean of the scans 0 to 29, negative values set to 0."""
+
+    def mean(first: int, last: int) -> dict[int, float]:
+        parts = defaultdict(list)
+        for _t, mz, intensity in scans[first : last + 1]:
+            total = math.fsum(intensity.tolist())
+            for m, i in zip(mz.tolist(), intensity.tolist(), strict=True):
+                if i > 0:
+                    parts[math.floor(Fraction(m) * 10)].append(i / total)
+        return {b: math.fsum(v) / (last - first + 1) for b, v in parts.items()}
+
+    signal, background = mean(40, 99), mean(0, 29)
+    bins = sorted(signal)
+    values = [max(signal[b] - background.get(b, 0.0), 0.0) for b in bins]
+    return {
+        "bins": len(bins),
+        "above_background": sum(v > 0 for v in values),
+        "sum": math.fsum(values),
+        "bin": [b / 10 for b in bins[::100]],
+        "value": values[::100],
+    }
+
+
 def main() -> int:
     data = Path(sys.argv[1]).expanduser()
+    signals: dict[str, Any] = {"ms_profile": ms_profile(scans_of_mzml(data / MZML["tof"]))}
     out = {f"mzml_{name}": summary(scans_of_mzml(data / file)) for name, file in MZML.items()}
     for name, file in CDF.items():
         v = variables_of_cdf((data / file).read_bytes())
@@ -140,8 +208,11 @@ def main() -> int:
             for t, s, e in zip(v["scan_acquisition_time"], start, [*start[1:], None], strict=True)
         ]  # fmt: skip
         out[f"andi_{name}"] = summary(scans)
+        if name == "gcms":
+            signals |= gcms_areas(scans)
     path = data / "r-packages" / "readers.json"
     path.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    path.with_name("signals.json").write_text(json.dumps(signals, indent=1), encoding="utf-8")
     for name, block in out.items():
         print(name, {k: v for k, v in block.items() if k != "scan_intensity"})
     return 0
