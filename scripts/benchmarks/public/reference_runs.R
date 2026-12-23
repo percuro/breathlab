@@ -28,15 +28,20 @@ bh <- function(p) p.adjust(p, "BH")
 lg <- function(X) if (any(X < 0)) X else log(X + min(X[X > 0]) / 2)
 
 # --- blocks ----------------------------------------------------------------------------------
-auc_of <- function(y, s) {
+auc_of <- function(y, s, interval = "wald") {  # AUC, lower and upper limit
   r <- roc(y, s, levels = c(0, 1), direction = "<", quiet = TRUE)
-  c(ci.auc(r, method = "delong"))[c(2, 1, 3)]
+  if (interval == "wald") return(c(ci.auc(r, method = "delong"))[c(2, 1, 3)])
+  a <- num(auc(r))  # pROC's variance on the logit scale; no interval for an AUC of 1 or 0
+  if (a == 0 || a == 1) return(c(a, NA, NA))
+  half <- qnorm(0.975) * sqrt(var(r, method = "delong")) / (a * (1 - a))
+  c(a, plogis(qlogis(a) - half), plogis(qlogis(a) + half))
 }
-effect_sizes <- function(X, y) {  # rank based on the values, parametric on the logarithms
+effect_sizes <- function(X, y, interval) {
+  # rank based on the values, parametric on the logarithms
   V <- lg(X); n1 <- sum(y == 1); n0 <- sum(y == 0)
   d <- t(sapply(colnames(X), function(f) {
     a <- X[y == 1, f]; b <- X[y == 0, f]; u <- V[y == 1, f]; v <- V[y == 0, f]
-    ci <- auc_of(y, X[, f])
+    ci <- auc_of(y, X[, f], interval)
     sp <- sqrt(((n1 - 1) * var(u) + (n0 - 1) * var(v)) / (n1 + n0 - 2))
     g <- (mean(u) - mean(v)) / sp * (1 - 3 / (4 * (n1 + n0) - 9))
     se <- sqrt((n1 + n0) / (n1 * n0) + g^2 / (2 * (n1 + n0)))
@@ -118,7 +123,7 @@ save(data.frame(variable = c("age", "bmi"), rbind(two(L$age), two(L$bmi))), "sac
      "characteristics")
 save(components(s$X), "sacurine", "pca")
 save(location(s$X, L$Group, "male", "female"), "sacurine", "permanova")
-save(effect_sizes(s$X, y), "sacurine", "univariate")
+save(effect_sizes(s$X, y, "logit"), "sacurine", "univariate")
 save(shifts(s$X, y, colnames(s$X)), "sacurine", "shifts")
 design <- cbind(1, y, L$age, L$bmi)
 save(adjusted(s$X, design), "sacurine", "adjusted")
@@ -139,7 +144,7 @@ save(r, "sacurine", "with_age")
 s <- load("golub"); y <- as.integer(s$L$Group == "aml")
 save(components(s$X), "golub", "pca")
 save(location(s$X, s$L$Group, "aml", "all"), "golub", "permanova")
-save(effect_sizes(s$X, y), "golub", "univariate")
+save(effect_sizes(s$X, y, "wald"), "golub", "univariate")
 save(shifts(s$X, y, colnames(s$X)), "golub", "shifts")
 
 # --- khan ------------------------------------------------------------------------------------
@@ -214,13 +219,14 @@ w$q <- bh(w$p); save(w, "sleepstudy", "within")
 
 # --- evaluation of the predictions of reference_cv.py ------------------------------------------
 read <- function(project, id) read.csv(file.path(out, paste0(project, "__oof_", id, ".csv")))
-delong <- function(o, project) {
-  a <- auc_of(o$y_true, o$oof_prob)
-  save(data.frame(estimate = "pooled out-of-fold AUC", method = "DeLong", value = a[1],
-                  ci_low = a[2], ci_high = a[3]), project, "discrimination")
+delong <- function(o, project, interval) {
+  a <- auc_of(o$y_true, o$oof_prob, interval)
+  save(data.frame(estimate = "pooled out-of-fold AUC",
+                  method = c(logit = "DeLong, logit scale", wald = "DeLong")[[interval]],
+                  value = a[1], ci_low = a[2], ci_high = a[3]), project, "discrimination")
 }
 for (project in c("wdbc", "sonar")) {
-  o <- read(project, "cv"); delong(o, project)
+  o <- read(project, "cv"); delong(o, project, c(wdbc = "logit", sonar = "wald")[[project]])
   save(accuracy(o$y_true, o$y_pred), project, "classification")
   c <- recalibrate(o$y_true, o$oof_prob)
   save(data.frame(measure = c("calibration_intercept", "calibration_slope", "brier"),
@@ -247,7 +253,7 @@ for (project in c("wdbc", "sonar")) {
                p_mcnemar = min(1, 2 * pbinom(min(b, c), b + c, 0.5) - dbinom(min(b, c), b + c, 0.5)))
   })), project, "compare")
 }
-delong(read("gas_drift", "cv"), "gas_drift")
+delong(read("gas_drift", "cv"), "gas_drift", "logit")
 save(do.call(rbind, lapply(c("b01", "b02", "b03"), function(b) {
   o <- read.csv(file.path(out, paste0("gas_drift__left_out_", b, ".csv")))
   c <- recalibrate(o$y_true, o$prob)

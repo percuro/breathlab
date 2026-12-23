@@ -161,7 +161,8 @@ REPORT = {"id": "report", "step": "report.html"}
 
 
 def golub() -> None:
-    """Gene expression of 38 leukaemia patients (values with negative sign: no log)."""
+    """Gene expression of 38 leukaemia patients (values with negative sign: no log). With the
+    plain interval of Cliff's delta; ``sacurine`` has the default (logit scale)."""
     d = checks.table("golub")
     X = d.drop(columns="class")
     X.insert(0, "Sample", [person(i) for i in range(len(d))])
@@ -175,7 +176,7 @@ def golub() -> None:
             {"id": "pca", "step": "describe.pca"},
             {"id": "permanova", "step": "describe.permanova"},
             {"id": "univariate", "step": "explain.univariate",
-             "params": {"parametric": True, **every}},
+             "params": {"parametric": True, "interval": "wald", **every}},
             REPORT,
         ],
         use=TABLE,
@@ -272,8 +273,11 @@ def sleepstudy() -> None:
     )  # fmt: skip
 
 
-def two_classes(name: str, X: pd.DataFrame, group: np.ndarray, case: str, control: str) -> None:
-    """Four models with one nested cross-validation each, evaluation of the first."""
+def two_classes(
+    name: str, X: pd.DataFrame, group: np.ndarray, case: str, control: str, **auc: Any
+) -> None:
+    """Four models with one nested cross-validation each, evaluation of the first. ``auc``:
+    parameters of ``eval.auc``."""
     X = X.copy()
     X.insert(0, "Sample", [person(i) for i in range(len(X))])
     labels = pd.DataFrame({"Person": X["Sample"], "Group": group})
@@ -287,7 +291,7 @@ def two_classes(name: str, X: pd.DataFrame, group: np.ndarray, case: str, contro
         [
             *analysis("diagnosis"),
             cv("cv", "Discriminant analysis", {"id": "lda", "step": "model.lda"}, primary=True),
-            {"id": "auc", "step": "eval.auc"},
+            {"id": "auc", "step": "eval.auc", "params": auc},
             {"id": "classification", "step": "eval.classification"},
             {"id": "calibration", "step": "eval.calibration"},
             {"id": "decision", "step": "eval.decision_curve"},
@@ -314,10 +318,12 @@ def wdbc() -> None:
 
 
 def sonar() -> None:
-    """Sonar returns, 208 objects, 60 frequency bands: metal cylinder against rock."""
+    """Sonar returns, 208 objects, 60 frequency bands: metal cylinder against rock. With the
+    plain DeLong interval; the other runs have the default (logit scale)."""
     d = pd.read_csv(checks.DATA / "uci-sonar" / "sonar.all-data", header=None)
     X = d.iloc[:, :60].set_axis([f"f{i:02d}" for i in range(60)], axis=1)
-    two_classes("sonar", X, np.where(d[60] == "M", "metal", "rock"), "metal", "rock")
+    group = np.where(d[60] == "M", "metal", "rock")
+    two_classes("sonar", X, group, "metal", "rock", interval="wald")
 
 
 def gasoline() -> None:
@@ -436,7 +442,7 @@ def scores(project: str, step: str, label: str) -> Part:
             "model.nested_cv", SKLEARN)  # fmt: skip
 
 
-def evaluated(project: str) -> list[Part]:
+def evaluated(project: str, scale: str) -> list[Part]:
     """The tables that both two-class projects have."""
     return [
         scores(project, "cv", "discriminant analysis"),
@@ -444,7 +450,7 @@ def evaluated(project: str) -> list[Part]:
         scores(project, "cv_svm", "support vector machine"),
         scores(project, "cv_enet", "elastic net"),
         (project, "discrimination", TABLES + "01_*", ["estimate", "method"], CLOSED,
-         "pooled AUC with DeLong interval", "eval.auc", "R pROC"),
+         f"pooled AUC with DeLong interval, {scale}", "eval.auc", "R pROC"),
         (project, "classification", TABLES + "02_*", ["measure"], CLOSED,
          "sensitivity, specificity, predictive values, likelihood ratios with intervals",
          "eval.classification", "R prop.test (Wilson), formula of Simel 1991"),
@@ -502,14 +508,14 @@ PARTS: list[Part] = [
     ("sleepstudy", "within", "shareable/within/within.csv", ["feature"], CLOSED,
      "paired Wilcoxon test with Hodges-Lehmann interval", "explain.within",
      "R wilcox.test(exact = TRUE)"),
-    *evaluated("wdbc"),
-    *evaluated("sonar"),
+    *evaluated("wdbc", "logit scale"),
+    *evaluated("sonar", "plain"),
     scores("gasoline", "cv", "partial least squares"),
     ("gasoline", "regression", TABLES + "01_*", ["measure"], CLOSED,
      "R2, RMSE, MAE, calibration of a predicted value", "eval.regression", "R lm"),
     scores("gas_drift", "cv", "discriminant analysis"),
     ("gas_drift", "discrimination", TABLES + "03_*", ["estimate", "method"], CLOSED,
-     "pooled AUC with DeLong interval", "eval.auc", "R pROC"),
+     "pooled AUC with DeLong interval, logit scale", "eval.auc", "R pROC"),
     ("gas_drift", "batches", TABLES + "02_*", ["cluster"], ITERATIVE,
      "every batch left out in turn", "eval.internal_external",
      "scikit-learn (reference_cv.py), R pROC, glm"),
